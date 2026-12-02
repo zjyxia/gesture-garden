@@ -46,9 +46,9 @@
   --fs-label: 12.5px;
   --fs-label-lg: 14.5px;
 
-  --font-hand: "Avenir Next", Avenir, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  --font-body: "Avenir Next", Avenir, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  --font-latin: "Avenir Next", Avenir, "Helvetica Neue", Arial, sans-serif;
+  --font-hand: "Avenir Next", Avenir, Inter, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-body: "Avenir Next", Avenir, Inter, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-latin: "Avenir Next", Avenir, Inter, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --radius-sketch: 16px 24px 15px 26px / 24px 16px 26px 15px;
   --radius-sketch-sm: 10px 15px 9px 16px / 15px 9px 16px 10px;
 
