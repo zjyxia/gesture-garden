@@ -6,7 +6,7 @@
  * 优先输出预渲染 <img>；缺图时自动回退到这里的内联 SVG。
  */
 
-import { assetStore } from './assetLoader.js?v=2026.12.02-1200';
+import { assetStore } from './assetLoader.js?v=2026.12.03-1600';
 
 const NS = 'xmlns="http://www.w3.org/2000/svg"';
 
