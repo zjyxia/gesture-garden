@@ -1,6 +1,6 @@
-import { GROWTH, GROWTH_BY_CROP } from './config.js?v=2026.12.02-1200';
-import * as art from './assets.js?v=2026.12.02-1200';
-import { MouseDriver } from './mouseDriver.js?v=2026.12.02-1200';
+import { GROWTH, GROWTH_BY_CROP } from './config.js?v=2026.12.03-1600';
+import * as art from './assets.js?v=2026.12.03-1600';
+import { MouseDriver } from './mouseDriver.js?v=2026.12.03-1600';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -137,6 +137,7 @@ export class Game {
     this.refs.gestureHub.addEventListener('load', () => {
       this.refs.gestureHub.contentWindow?.setFarmGesture?.(this.gestureAttempt);
       if (this.refs.gestureDock.hidden) this.refs.gestureHub.contentWindow?.stopGestureCamera?.();
+      else this.refs.gestureHub.contentWindow?.startGestureCamera?.();
     });
     window.setFarmGesture = (attempt) => {
       this.gestureAttempt = attempt;
@@ -367,6 +368,7 @@ export class Game {
     if (!this.refs.gestureHub.src) this.refs.gestureHub.src = './gesture-test-hub.html?mode=farm';
     this.syncGestureTarget();
     this.refs.gestureHub.contentWindow?.setFarmGesture?.(this.gestureAttempt);
+    this.refs.gestureHub.contentWindow?.startGestureCamera?.();
   }
 
   closeGestureDock() {
@@ -533,7 +535,7 @@ export class Game {
     let text = override;
     if (!text) {
       if (this.state.mode === 'tilling') text = 'Hold and sweep';
-      else if (this.state.mode === 'seeding' || this.state.mode === 'planting') text = 'Pinch, then open';
+      else if (this.state.mode === 'seeding' || this.state.mode === 'planting') text = 'Curl, then open palm down';
       else if (this.state.plots.some((p) => p.status === 'empty')) text = 'Choose a bed';
       else if (this.state.plots.some((p) => p.status === 'tilled')) text = 'Tap a tilled bed';
       else if (this.state.plots.some((p) => this.stageOf(p)?.key === 'mature')) text = 'Something is ripe';
@@ -694,12 +696,12 @@ export class Game {
     this.refs.seedMenu.hidden = true;
     this.refs.seedSheet.hidden = false;
     this.refs.seedKicker.textContent = `Sowing · Plot ${index === 0 ? 'A' : 'B'} · ${CROP_ONE[crop]}`;
-    this.refs.seedHint.innerHTML = 'Press <kbd>Space</kbd> to pinch then open — or use the button below.';
+    this.refs.seedHint.innerHTML = 'Curl your fingers, turn your palm down, then open. Preview: press <kbd>Space</kbd>.';
     this.refs.seedStep1.className = 'seed-step is-active';
     this.refs.seedStep2.className = 'seed-step';
     this.refs.seedProgress.style.width = '0%';
     this.refs.btnSeedPlay.disabled = false;
-    this.updateGardenTip('Press Space to pinch, then open');
+    this.updateGardenTip('Curl, then open palm down');
   }
 
   onSeedHint({ code, progress }) {
@@ -707,15 +709,15 @@ export class Game {
     if (code === 'curl-ok') {
       this.refs.seedStep1.className = 'seed-step is-done';
       this.refs.seedStep2.className = 'seed-step is-active';
-      this.refs.seedHint.textContent = 'Nice. Now open your hand.';
+      this.refs.seedHint.textContent = 'Now turn your palm down and open.';
       this.refs.seedProgress.style.width = '35%';
     } else if (code === 'holding') {
       this.refs.seedStep1.className = 'seed-step is-done';
       this.refs.seedStep2.className = 'seed-step is-active';
-      this.refs.seedHint.textContent = 'Keep it open…';
+      this.refs.seedHint.textContent = 'Keep your palm down and open…';
       this.refs.seedProgress.style.width = `${35 + 65 * clamp(progress, 0, 1)}%`;
     } else if (code === 'open-too-early') {
-      this.refs.seedHint.textContent = 'Pinch first, then open.';
+      this.refs.seedHint.textContent = 'Curl fingers first, then open palm down.';
       this.refs.seedStep1.className = 'seed-step is-active';
       this.refs.seedStep2.className = 'seed-step';
     }
