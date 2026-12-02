@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f4f0e3" />
+  <meta name="build" content="2026.12.02-1200" />
+  <title>My Little Garden · Gesture Garden</title>
+  <link rel="stylesheet" href="./css/style.css?v=2026.12.02-1200" />
+  <link rel="stylesheet" href="./css/paper.css?v=2026.12.02-1200" />
+  <link rel="stylesheet" href="./css/screens.css?v=2026.12.02-1200" />
+</head>
+<body data-screen="consent">
+  <div class="paper-noise" aria-hidden="true"></div>
+  <div class="build-badge" id="buildBadge"><i aria-hidden="true"></i>BUILD 2026.12.02-1200</div>
+  <div id="app">
+    <!-- ================= 授权页 ================= -->
+    <section class="screen screen--consent is-active" id="screenConsent" aria-label="Consent">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" data-art="sprout"></span>
+          <span class="brand-text">Little Garden</span>
+        </div>
+        <div class="topbar-right">
+          <span class="topbar-tag topbar-tag--local"><i></i>Public demo</span>
+        </div>
+      </header>
+
+      <main class="consent-layout">
+        <section class="consent-copy">
+          <h1>Lend a hand,<br />grow a little <em>garden.</em></h1>
+          <p class="lede">Till, sow and pick with one hand.</p>
+
+          <div class="consent-note note-card">
+            <span class="tape"></span>
+            <span class="note-title">Camera, only for hands</span>
+            <strong>Nothing is recorded.</strong>
+            <p>No face data, no photos, no upload. Close the tab and it is gone.</p>
+          </div>
+
+          <div class="consent-actions" id="consentActions">
+            <button class="btn btn--primary btn--lg" id="btnConsent" type="button">Agree &amp; Start Camera <span class="btn-arrow">→</span></button>
+            <button class="btn btn--ghost btn--lg" id="btnSkip" type="button">Not Now</button>
+          </div>
+
+          <div class="consent-loading" id="consentLoading" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <p id="consentLoadingText">Getting the garden ready…</p>
+          </div>
+
+        </section>
+
+        <aside class="consent-drawing" aria-hidden="true">
+          <div class="sketch-card">
+            <div class="sketch-scene" data-art="consent-scene"></div>
+            <span class="sketch-tag sketch-tag--a">Till</span>
+            <span class="sketch-tag sketch-tag--b">Sow</span>
+            <span class="sketch-tag sketch-tag--c">Pick</span>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <!-- ================= 菜园总览 ================= -->
+    <section class="screen screen--garden" id="screenOverview" aria-label="Garden overview">
+      <div class="garden-bg" aria-hidden="true">
+        <div class="panorama" data-art="panorama"></div>
+        <div class="paper-wash"></div>
+      </div>
+
+      <header class="hud">
+        <div class="hud-left">
+          <div class="brand">
+            <span class="brand-mark" data-art="sprout"></span>
+            <span class="brand-text">Little Garden</span>
+          </div>
+          <span class="hud-divider"></span>
+          <div class="counts">
+            <div class="count-pill">
+              <span class="count-ico" data-icon="tomato"></span>
+              <span class="count-copy"><b data-count="tomato">0</b><small>TOMATOES</small></span>
+            </div>
+            <div class="count-pill">
+              <span class="count-ico" data-icon="corn"></span>
+              <span class="count-copy"><b data-count="corn">0</b><small>CORN</small></span>
+            </div>
+          </div>
+        </div>
+        <div class="hud-right">
+          <span class="status-chip"><i></i>Hand / mouse</span>
+          <button class="btn btn--ghost btn--sm" id="btnGestureCamera" type="button">Use hand gestures</button>
+          <button class="btn btn--end" id="btnEnd" type="button">End Game</button>
+        </div>
+      </header>
+
+      <main class="garden-main">
+        <section class="garden-intro">
+          <div class="note-card intro-note">
+            <span class="tape"></span>
+            <ol class="farm-steps">
+              <li><b>01</b><span>Till<em>Side palm · sweep</em></span></li>
+              <li><b>02</b><span>Sow<em>Palm down · open</em></span></li>
+              <li><b>03</b><span>Pick<em>Pinch · pull right</em></span></li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="garden-board">
+          <div class="plots" id="plots">
+            <div class="plot-card" data-plot-card="0">
+              <div class="plot-wrap">
+                <button class="plot is-empty" data-plot="0" type="button" aria-label="Plot A">
+                  <span class="plot-bg" aria-hidden="true"></span>
+                  <span class="soil"></span>
+                  <span class="crop" id="plotCrop0"></span>
+                  <span class="hoe" id="plotHoe0"></span>
+                  <span class="plot-tip" id="plotTip0">Till soil</span>
+                </button>
+                <p class="plot-timer" id="plotTimer0"></p>
+                <div class="plot-meta">
+                  <span class="plot-id"><i></i>Plot A</span>
+                  <span class="plot-state" id="plotState0" data-tone="empty">Empty</span>
+                  <span class="plot-progress" id="plotProgressWrap0" hidden><i id="plotProgress0"></i></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="plot-card" data-plot-card="1">
+              <div class="plot-wrap">
+                <button class="plot is-empty" data-plot="1" type="button" aria-label="Plot B">
+                  <span class="plot-bg" aria-hidden="true"></span>
+                  <span class="soil"></span>
+                  <span class="crop" id="plotCrop1"></span>
+                  <span class="hoe" id="plotHoe1"></span>
+                  <span class="plot-tip" id="plotTip1">Till soil</span>
+                </button>
+                <p class="plot-timer" id="plotTimer1"></p>
+                <div class="plot-meta">
+                  <span class="plot-id"><i></i>Plot B</span>
+                  <span class="plot-state" id="plotState1" data-tone="empty">Empty</span>
+                  <span class="plot-progress" id="plotProgressWrap1" hidden><i id="plotProgress1"></i></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </section>
+      </main>
+
+      <div class="garden-footer">
+        <p id="gardenTip">Tap an empty bed to start</p>
+      </div>
+
+      <!-- 松土提示 -->
+      <div class="sheet sheet--till" id="tillingSheet" hidden>
+        <div class="sheet-art">
+          <div class="sheet-art-circle" data-art="hoe"></div>
+        </div>
+        <div class="sheet-copy">
+          <p class="sheet-kicker" id="tillingKicker">Tilling · Plot A</p>
+          <h3>Hold and sweep.</h3>
+          <div class="drag-guide" aria-hidden="true"><span>←</span><i></i><span>→</span></div>
+        </div>
+        <button class="sheet-close" id="btnCancelTill" type="button" aria-label="Cancel tilling">×</button>
+      </div>
+
+      <!-- 种子菜单 -->
+      <div class="seed-menu" id="seedMenu" hidden>
+        <div class="seed-menu-card" role="dialog" aria-modal="true" aria-labelledby="seedMenuTitle">
+          <span class="tape tape--menu"></span>
+          <button class="menu-close" id="btnSeedMenuClose" type="button" aria-label="Close">×</button>
+          <h3 id="seedMenuTitle">What should we grow?</h3>
+
+          <div class="seed-options" id="seedOptions">
+            <button class="seed-option" data-crop="tomato" type="button">
+              <span class="seed-option-art" data-icon="tomato-big"></span>
+              <span class="seed-option-name">Tomato</span>
+              <span class="seed-option-check">✓</span>
+            </button>
+            <button class="seed-option" data-crop="corn" type="button">
+              <span class="seed-option-art" data-icon="corn-big"></span>
+              <span class="seed-option-name">Corn</span>
+              <span class="seed-option-check">✓</span>
+            </button>
+          </div>
+
+          <div class="menu-actions">
+            <button class="btn btn--ghost" id="btnSeedMenuCancel" type="button">Maybe later</button>
+            <button class="btn btn--primary" id="btnSeedConfirm" type="button" disabled>Plant it</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 播种提示 -->
+      <div class="sheet sheet--seed" id="seedSheet" hidden>
+        <span class="tape tape--sheet"></span>
+        <div class="sheet-art">
+          <div class="sheet-art-circle" data-art="seed"></div>
+        </div>
+        <div class="sheet-copy">
+          <p class="sheet-kicker" id="seedKicker">Sowing · Plot A</p>
+          <h3>Pinch, then open</h3>
+          <p class="sheet-hint" id="seedHint">Press <kbd>Space</kbd> to pinch then open — or use the button below.</p>
+          <div class="seed-steps">
+            <span class="seed-step is-active" id="seedStep1"><i>1</i>Pinch</span>
+            <span class="seed-step" id="seedStep2"><i>2</i>Open up</span>
+          </div>
+          <div class="hold-bar"><i id="seedProgress"></i></div>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn btn--primary" id="btnSeedPlay" type="button">Drop the seed <kbd>Space</kbd></button>
+          <button class="sheet-close sheet-close--inline" id="btnCancelSeed" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <button class="debug-toggle" id="debugToggle" type="button">Demo controls</button>
+      <aside class="debug-panel" id="debugPanel" hidden>
+        <header class="debug-head">
+          <strong>Demo controls</strong>
+          <button id="debugClose" type="button" aria-label="Close demo controls">×</button>
+        </header>
+        <p class="debug-note">Public demo. config.js stays untouched.</p>
+        <label class="debug-row">
+          <span>Seedling → Unripe</span>
+          <span class="debug-input"><input id="durA" type="number" min="1" max="180" step="1" /> sec</span>
+        </label>
+        <label class="debug-row">
+          <span>Unripe → Ripe</span>
+          <span class="debug-input"><input id="durB" type="number" min="1" max="300" step="1" /> sec</span>
+        </label>
+        <button class="btn btn--ghost btn--sm" id="btnSkipGrowth" type="button">Ripen the current crop</button>
+        <p class="debug-foot">Keys: click / drag / space</p>
+      </aside>
+    </section>
+
+    <!-- ================= 地块特写 ================= -->
+    <section class="screen screen--closeup" id="screenCloseup" aria-label="Plot in focus">
+      <div class="closeup-bg" id="closeupBg" aria-hidden="true"></div>
+      <div class="closeup-vignette" aria-hidden="true"></div>
+
+      <header class="hud hud--closeup">
+        <div class="hud-left">
+          <div class="brand">
+            <span class="brand-mark" data-art="sprout"></span>
+            <span class="brand-text">Little Garden<small>PLOT IN FOCUS</small></span>
+          </div>
+          <span class="hud-divider"></span>
+          <div class="counts counts--compact">
+            <div class="count-pill">
+              <span class="count-ico" data-icon="tomato"></span>
+              <span class="count-copy"><b data-count="tomato">0</b><small>TOMATOES</small></span>
+            </div>
+            <div class="count-pill">
+              <span class="count-ico" data-icon="corn"></span>
+              <span class="count-copy"><b data-count="corn">0</b><small>CORN</small></span>
+            </div>
+          </div>
+        </div>
+        <div class="hud-right">
+          <span class="status-chip"><i></i>Hand / mouse</span>
+          <button class="btn btn--ghost btn--sm" id="btnGestureCameraC" type="button">Use hand gestures</button>
+          <button class="btn btn--end" id="btnEndC" type="button">End Game</button>
+        </div>
+      </header>
+
+      <main class="closeup-main">
+        <aside class="closeup-info">
+          <button class="btn btn--back" id="btnBack" type="button">← Back to Garden</button>
+          <p class="kicker" id="closeupKicker">PLOT A · READY TO PICK</p>
+          <h2 id="closeupTitle">Tomatoes</h2>
+          <div class="stage-line">
+            <span class="stage-badge" id="closeupStage" data-stage="seedling">Seedling</span>
+            <span class="closeup-timer" id="closeupTimer">Pinch, then pull</span>
+          </div>
+
+          <div class="pick-card">
+            <h3>Pinch, then pull right</h3>
+            <div class="pick-bar" id="pickBar" hidden style="display:none"></div>
+          </div>
+        </aside>
+
+        <section class="closeup-scene">
+          <div class="plant-stage" id="plantStage">
+            <div class="plant-layer" data-layer="a"></div>
+            <div class="plant-layer" data-layer="b"></div>
+            <div class="fruit-layer" id="fruitLayer"></div>
+            <div class="plant-shadow" aria-hidden="true"></div>
+            <div class="pull-trail" id="pullTrail" hidden aria-hidden="true"></div>
+            <div class="dust-layer" id="dustLayer" aria-hidden="true"></div>
+          </div>
+        </section>
+      </main>
+
+      <div class="closeup-reward" id="rewardLayer" aria-hidden="true"></div>
+    </section>
+
+    <!-- ================= 结算页 ================= -->
+    <section class="screen screen--result" id="screenResult" aria-label="Harvest summary">
+      <div class="result-bg" aria-hidden="true">
+        <div class="panorama" data-art="panorama"></div>
+        <div class="paper-wash"></div>
+      </div>
+
+      <main class="result-layout">
+        <section class="result-card">
+          <header class="result-head">
+            <div class="brand">
+              <span class="brand-mark" data-art="sprout"></span>
+              <span class="brand-text">Little Garden</span>
+            </div>
+          </header>
+
+          <h2>Good harvest.</h2>
+
+          <div class="result-counts">
+            <div class="result-count result-count--tomato">
+              <span class="result-count-art" data-icon="tomato-big"></span>
+              <div><b id="resultTomato">0</b><small>Tomatoes</small></div>
+            </div>
+            <div class="result-count result-count--corn">
+              <span class="result-count-art" data-icon="corn-big"></span>
+              <div><b id="resultCorn">0</b><small>Corn</small></div>
+            </div>
+          </div>
+
+          <button class="btn btn--primary btn--lg" id="btnReplay" type="button">Play Again <span class="btn-arrow">→</span></button>
+        </section>
+      </main>
+    </section>
+  </div>
+
+  <aside class="gesture-dock" id="gestureDock" hidden aria-label="Camera gesture controls">
+    <header class="gesture-dock-head">
+      <strong>Camera gestures</strong>
+      <button class="gesture-dock-close" id="btnCloseGestureDock" type="button" aria-label="Close camera controls">×</button>
+    </header>
+    <iframe id="gestureHub" title="Camera gesture tracking" allow="camera" loading="lazy"></iframe>
+  </aside>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script type="module" src="./js/main.js?v=2026.12.02-1200"></script>
+</body>
+</html>
