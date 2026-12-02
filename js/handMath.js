@@ -1,4 +1,4 @@
-import { HAND, PICK, SEED, SWEEP } from './config.js?v=2026.12.02-1200';
+import { HAND, PICK, SEED, SWEEP } from './config.js?v=2026.12.03-1600';
 
 /**
  * MediaPipe 手部关键点索引
