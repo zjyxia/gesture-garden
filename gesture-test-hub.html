@@ -109,6 +109,7 @@ async function enable(){
   }finally{if(id===generation){opening=false;controls();}}
 }
 byId('enable').onclick=enable;
+window.startGestureCamera=enable;
 byId('disable').onclick=()=>{remember('off');release();status('摄像头已关闭。');};
 window.addEventListener('pagehide',release);
 async function resume(){
