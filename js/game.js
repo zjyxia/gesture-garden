@@ -474,12 +474,16 @@ export class Game {
       }
     }
 
-    // 地块标签
+    // Plot labels stay concise; crop and soil state appear in their own indicators.
     const plotName = `Plot ${index === 0 ? 'A' : 'B'}`;
-    let idText = plotName;
-    if (plot.status === 'tilled') idText = `${plotName} · Tilled`;
-    else if (plot.status === 'growing' && plot.crop) idText = `${plotName} · ${CROP_NAME[plot.crop]}`;
-    if (ui.id && ui.id.textContent !== idText) ui.id.innerHTML = `<i></i>${idText}`;
+    if (ui.id) {
+      let label = ui.id.querySelector('.plot-id-label');
+      if (!label) {
+        ui.id.innerHTML = '<i></i><span class="plot-id-label"></span>';
+        label = ui.id.querySelector('.plot-id-label');
+      }
+      if (label.textContent !== plotName) label.textContent = plotName;
+    }
 
     // 状态标签
     let tone = 'empty';
