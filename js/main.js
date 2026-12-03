@@ -1,4 +1,4 @@
-import { Game } from './game.js?v=2026.12.03-11';
+import { Game } from './game.js?v=2026.12.03-12';
 import { assetStore } from './assetLoader.js?v=2026.12.03-10';
 
 async function boot() {
