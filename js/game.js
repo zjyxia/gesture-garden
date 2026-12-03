@@ -11,7 +11,7 @@ const STAGE_NAME = { seedling: 'Seedling', immature: 'Unripe', mature: 'Ripe' };
 const STATE_NAME = { empty: 'Empty', tilled: 'Tilled', seedling: 'Seedling', immature: 'Growing', mature: 'Ready' };
 
 const emptyPlot = () => ({ status: 'empty', crop: null, plantedAt: 0, picked: [false] });
-// 每株一颗果实，收获后地块恢复为空地。
+// 番茄采收一颗果实；玉米逐穗采收，收完后地块恢复为空地。
 const fruitTotal = (crop) => (art.FRUIT_SLOTS[crop] || []).length;
 const fruitsLeft = (plot) => {
   if (!plot || !plot.crop) return 0;
@@ -383,9 +383,9 @@ export class Game {
       target = { kind: 'soil', index: this.state.activePlot };
     } else if (!this.state.frozen && this.state.mode === 'seeding') {
       target = { kind: 'seed', index: this.state.activePlot, seed: this.state.seedCrop };
-    } else if (!this.state.frozen && this.state.screen === 'closeup' && this.state.activePlot != null) {
-      const plot = this.state.plots[this.state.activePlot];
-      if (this.stageOf(plot)?.key === 'mature') target = { kind: 'pick', index: this.state.activePlot };
+    } else if (!this.state.frozen && this.state.screen === 'overview' && this.state.mode === 'idle') {
+      const index = this.state.plots.findIndex((plot) => this.stageOf(plot)?.key === 'mature');
+      if (index >= 0) target = { kind: 'pick', index };
     }
     const previous = this.gestureAttempt;
     if (previous?.kind === target?.kind && previous?.index === target?.index && previous?.seed === target?.seed) return;
@@ -399,12 +399,8 @@ export class Game {
       this.onSweepDone();
     } else if (attempt.kind === 'seed') {
       this.onSeedDone();
-    } else if (attempt.kind === 'pick' && this.state.screen === 'closeup') {
-      const fruit = this.refs.fruitLayer.querySelector('[data-fruit="0"]');
-      const plot = this.state.plots[this.state.activePlot];
-      if (!fruit || this.stageOf(plot)?.key !== 'mature') return;
-      this.selectFruit(fruit);
-      this.harvest();
+    } else if (attempt.kind === 'pick' && this.state.screen === 'overview') {
+      this.harvest(attempt.index);
     }
   }
 
@@ -541,9 +537,9 @@ export class Game {
     if (!text) {
       if (this.state.mode === 'tilling') text = 'Hold and sweep';
       else if (this.state.mode === 'seeding' || this.state.mode === 'planting') text = 'Curl, then open palm down';
+      else if (this.state.plots.some((p) => this.stageOf(p)?.key === 'mature')) text = 'Pinch and pull left or right to pick';
       else if (this.state.plots.some((p) => p.status === 'empty')) text = 'Choose a bed';
       else if (this.state.plots.some((p) => p.status === 'tilled')) text = 'Tap a tilled bed';
-      else if (this.state.plots.some((p) => this.stageOf(p)?.key === 'mature')) text = 'Something is ripe';
       else text = 'Growing quietly';
     }
     this.refs.gardenTip.textContent = text;
@@ -576,7 +572,7 @@ export class Game {
     const plot = this.state.plots[index];
     if (plot.status === 'empty') this.startTilling(index);
     else if (plot.status === 'tilled') this.openSeedMenu(index);
-    else if (plot.status === 'growing') this.openCloseup(index);
+    // Growing beds stay on the garden overview. Crops are harvested with a pinch-pull gesture.
   }
 
   /* ---------------------------------------------------------------- */
@@ -910,10 +906,10 @@ export class Game {
     let hint = 'No fruit yet.';
     let active = false;
     if (this.state.selected) {
-      hint = this.state.drag ? 'Keep pulling right…' : 'Pinch, then pull right.';
+      hint = this.state.drag ? 'Keep pulling left or right…' : 'Pinch, then pull left or right.';
       active = true;
     } else if (stage?.key === 'mature') {
-      hint = 'Pinch, then pull right.';
+      hint = 'Pinch, then pull left or right.';
       active = true;
     } else if (stage?.key === 'immature') {
       hint = 'Not ripe yet — green is still growing.';
@@ -970,59 +966,57 @@ export class Game {
     this.refs.pullTrail.hidden = true;
   }
 
-  onPinchStart() {
-    if (this.state.mode !== 'picking' || !this.state.selected) return;
+  onPinchStart({ x, y } = {}) {
+    if (this.state.screen !== 'overview' || this.state.mode !== 'idle') return;
+    const index = this.plotUI.findIndex((ui, i) => {
+      const rect = ui.el.getBoundingClientRect();
+      return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+        && this.stageOf(this.state.plots[i])?.key === 'mature';
+    });
+    if (index < 0) return;
+    this.state.mode = 'picking';
+    this.state.activePlot = index;
     this.state.drag = { dx: 0, dy: 0 };
-    this.state.selected.el.classList.add('is-dragging');
-    this.updatePullTrail();
-    this.updatePickHint();
+    this.plotUI[index].el.classList.add('is-picking');
+    this.syncGestureTarget();
   }
 
   onPinchMove({ dx, dy }) {
-    if (this.state.mode !== 'picking' || !this.state.selected || !this.state.drag) return;
-    const selected = this.state.selected;
-    selected.dx += dx;
-    selected.dy += dy;
-    selected.el.style.transform = `translate(${selected.dx}px, ${selected.dy}px)`;
-    this.updatePullTrail();
-    if (selected.dx > 24) {
-      if (this.refs.pickHint && this.refs.pickHint.textContent !== 'Keep pulling right…') this.refs.pickHint.textContent = 'Keep pulling right…';
-    }
+    if (this.state.mode !== 'picking' || !this.state.drag) return;
+    this.state.drag.dx += dx;
+    this.state.drag.dy += dy;
   }
 
   onPinchEnd() {
-    if (this.state.mode !== 'picking' || !this.state.selected || !this.state.drag) return;
-    const selected = this.state.selected;
+    if (this.state.mode !== 'picking') return;
+    if (this.state.activePlot != null) this.plotUI[this.state.activePlot].el.classList.remove('is-picking');
     this.state.drag = null;
-    selected.el.classList.remove('is-dragging');
-    selected.el.style.transform = '';
-    selected.el.style.opacity = '';
-    this.refs.pullTrail.hidden = true;
-    this.updatePickHint();
+    this.state.activePlot = null;
+    this.state.mode = 'idle';
+    this.syncGestureTarget();
   }
 
   onPickDone() {
-    if (this.state.mode !== 'picking') return;
-    const plot = this.state.plots[this.state.activePlot];
-    const stage = plot ? this.stageOf(plot) : null;
-    if (!plot || !stage || stage.key !== 'mature') return;
-    this.harvest();
+    if (this.state.mode !== 'picking' || this.state.activePlot == null) return;
+    this.harvest(this.state.activePlot);
   }
 
   onHandLost() {
     if (this.state.mode === 'picking' && this.state.drag) this.onPinchEnd();
   }
 
-  harvest() {
-    const plot = this.state.plots[this.state.activePlot];
-    const selected = this.state.selected;
-    if (!plot || !selected) return;
+  harvest(index) {
+    if (this.state.screen !== 'overview' || this.state.mode === 'harvesting') return;
+    const plotIndex = Number.isInteger(index) ? index : this.state.activePlot;
+    const plot = this.state.plots[plotIndex];
+    if (!plot || this.stageOf(plot)?.key !== 'mature') return;
 
     this.state.mode = 'harvesting';
+    this.state.activePlot = plotIndex;
     const crop = plot.crop;
-    const el = selected.el;
-    const fruitIndex = Number(el.dataset.fruit);
-    const fruitRect = el.getBoundingClientRect();
+    const ui = this.plotUI[plotIndex];
+    const fruit = ui.crop.querySelector('.crop-fruit-slot');
+    const fruitRect = fruit?.getBoundingClientRect();
     const total = fruitTotal(crop);
 
     this.state.counts[crop] += 1;
@@ -1030,33 +1024,28 @@ export class Game {
 
     if (!Array.isArray(plot.picked)) plot.picked = [];
     for (let i = 0; i < total; i += 1) if (plot.picked[i] === undefined) plot.picked[i] = false;
-    if (Number.isInteger(fruitIndex)) plot.picked[fruitIndex] = true;
+    const fruitIndex = plot.picked.findIndex((picked) => !picked);
+    if (fruitIndex >= 0) plot.picked[fruitIndex] = true;
 
-    el.classList.remove('is-selected', 'is-dragging');
-    el.style.transition = 'opacity 0.22s ease';
-    el.style.opacity = '0';
+    ui.el.classList.remove('is-picking');
+    const remaining = fruitsLeft(plot);
+    if (remaining > 0) fruit?.classList.add('is-harvesting');
+    else ui.crop.classList.add('is-harvesting');
     this.refs.pullTrail.hidden = true;
-
-    this.spawnReward(fruitRect.left + fruitRect.width / 2, fruitRect.top + fruitRect.height / 2 - 34, crop);
+    if (fruitRect) this.spawnReward(fruitRect.left + fruitRect.width / 2, fruitRect.top + fruitRect.height / 2 - 34, crop);
     this.toast(`${CROP_ONE[crop]} +1`, 'good');
 
-    // 还有剩余：就地移除这一颗，留在特写继续摘
-    if (fruitsLeft(plot) > 0) {
-      this.later(() => {
-        if (this.state.screen !== 'closeup' || this.state.activePlot == null) return;
-        el.remove();
-        this.state.selected = null;
-        this.state.drag = null;
-        this.state.mode = 'idle';
-        this.updatePickHint();
-        const stage = this.stageOf(plot);
-        if (stage) this.updateCloseupBadges(stage);
-      }, 260);
-      return;
-    }
-
-    // 唯一果实摘下后：地块回到空地，恢复种植流程
+    // 玉米果穗逐颗淡出；最后一穗收完后整株消失并清空地块。
     this.later(() => {
+      if (this.state.screen !== 'overview' || this.state.plots[plotIndex] !== plot) return;
+      if (fruitsLeft(plot) > 0) {
+        this.state.mode = 'idle';
+        this.state.activePlot = null;
+        ui.key = '';
+        this.renderPlot(plotIndex, true);
+        this.updateGardenTip();
+        return;
+      }
       plot.status = 'empty';
       plot.crop = null;
       plot.plantedAt = 0;
@@ -1065,15 +1054,14 @@ export class Game {
       this.state.drag = null;
       this.state.mode = 'idle';
       this.state.closeupStage = null;
-      this.refs.fruitLayer.innerHTML = '';
       this.refs.pullTrail.hidden = true;
       this.refs.dustLayer.innerHTML = '';
       this.state.activePlot = null;
-      this.setScreen('overview');
+      ui.crop.classList.remove('is-harvesting');
       this.state.lastActionAt = Date.now();
       this.renderAll(true);
       this.updateGardenTip();
-    }, 460);
+    }, 620);
   }
 
   spawnReward(x, y, crop) {
