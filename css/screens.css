@@ -4089,3 +4089,7 @@ body {
 
 /* Slightly widen the wooden Plot A/B artwork. */
 .plot-meta .plot-id { background-size: 128% 100%; }
+
+/* Make the wooden Plot A/B tags taller while preserving their matched width. */
+.plot-meta .plot-id { min-height: 58px; background-size: 128% 140%; }
+@media (max-width: 600px) { .plot-meta .plot-id { min-height: 64px; } }
