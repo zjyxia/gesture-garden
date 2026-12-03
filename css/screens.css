@@ -4082,3 +4082,7 @@ body {
 
 /* Raise Plot A/B lettering slightly to balance the vertical breathing room. */
 .plot-meta .plot-id { position: relative; top: -2px; }
+
+/* Nudge only the lettering, leaving the tag artwork aligned with the status chip. */
+.plot-meta .plot-id { top: 0; }
+.plot-meta .plot-id-label { position: relative; top: -3px; }
