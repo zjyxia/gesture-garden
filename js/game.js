@@ -1,6 +1,6 @@
-import { GROWTH, GROWTH_BY_CROP } from './config.js?v=2026.12.03-1600';
-import * as art from './assets.js?v=2026.12.03-1600';
-import { MouseDriver } from './mouseDriver.js?v=2026.12.03-1600';
+import { GROWTH, GROWTH_BY_CROP } from './config.js?v=2026.12.03-15';
+import * as art from './assets.js?v=2026.12.03-15';
+import { MouseDriver } from './mouseDriver.js?v=2026.12.03-15';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -432,6 +432,7 @@ export class Game {
   renderPlot(index, force = false) {
     const plot = this.state.plots[index];
     const ui = this.plotUI[index];
+    if (this.state.mode === "harvesting" && this.state.activePlot === index && !force) return;
     const stage = this.stageOf(plot);
     const stageKey = stage ? stage.key : '';
     const left = plot.status === 'growing' ? fruitsLeft(plot) : 0;
@@ -1019,13 +1020,13 @@ export class Game {
     const fruitRect = fruit?.getBoundingClientRect();
     const total = fruitTotal(crop);
 
-    this.state.counts[crop] += 1;
+    this.state.counts[crop] += total;
     this.updateCounts(crop);
 
     if (!Array.isArray(plot.picked)) plot.picked = [];
     for (let i = 0; i < total; i += 1) if (plot.picked[i] === undefined) plot.picked[i] = false;
     const fruitIndex = plot.picked.findIndex((picked) => !picked);
-    if (fruitIndex >= 0) plot.picked[fruitIndex] = true;
+    plot.picked = Array(total).fill(true);
 
     ui.el.classList.remove('is-picking');
     const remaining = fruitsLeft(plot);
@@ -1033,7 +1034,7 @@ export class Game {
     else ui.crop.classList.add('is-harvesting');
     this.refs.pullTrail.hidden = true;
     if (fruitRect) this.spawnReward(fruitRect.left + fruitRect.width / 2, fruitRect.top + fruitRect.height / 2 - 34, crop);
-    this.toast(`${CROP_ONE[crop]} +1`, 'good');
+    this.toast(`${CROP_NAME[crop]} +${total}`, 'good');
 
     // 玉米果穗逐颗淡出；最后一穗收完后整株消失并清空地块。
     this.later(() => {
@@ -1181,6 +1182,7 @@ export class Game {
       ui.el.dataset.stage = '';
       ui.hoe.style.left = '50%';
       ui.hoe.style.top = '42%';
+      ui.crop.classList.remove('is-harvesting');
       ui.crop.innerHTML = '';
       ui.key = '';
     });
@@ -1190,9 +1192,7 @@ export class Game {
     this.updateCounts();
     this.updateHud();
     this.renderAll(true);
-    this.setScreen('overview');
-    this.driver.start();
-    this.updateGardenTip();
-    this.toast('New round.');
+    this.setScreen('consent');
+    this.driver.stop();
   }
 }

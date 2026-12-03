@@ -1,5 +1,5 @@
-import { DriverBase } from './driverBase.js?v=2026.12.03-1600';
-import { PICK, SWEEP } from './config.js?v=2026.12.03-1600';
+import { DriverBase } from './driverBase.js?v=2026.12.03-15';
+import { PICK, SWEEP } from './config.js?v=2026.12.03-15';
 
 /**
  * 2D 预览用的键鼠驱动。
