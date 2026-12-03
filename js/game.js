@@ -476,13 +476,14 @@ export class Game {
 
     // Plot labels stay concise; crop and soil state appear in their own indicators.
     const plotName = `Plot ${index === 0 ? 'A' : 'B'}`;
-    if (ui.id) {
-      let label = ui.id.querySelector('.plot-id-label');
-      if (!label) {
-        ui.id.innerHTML = '<i></i><span class="plot-id-label"></span>';
-        label = ui.id.querySelector('.plot-id-label');
-      }
-      if (label.textContent !== plotName) label.textContent = plotName;
+    if (ui.id && (ui.id.textContent.trim() !== plotName || !ui.id.querySelector('.plot-id-label'))) {
+      // Replace all tag contents so stale crop-name text nodes cannot survive.
+      const dot = document.createElement('i');
+      dot.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.className = 'plot-id-label';
+      label.textContent = plotName;
+      ui.id.replaceChildren(dot, label);
     }
 
     // 状态标签
