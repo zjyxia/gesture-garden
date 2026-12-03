@@ -4079,3 +4079,6 @@ body {
 
 /* Expand the hand-drawn plot tag artwork to match the status chip's visible width. */
 .plot-meta .plot-id { background-size: 118% 100%; }
+
+/* Raise Plot A/B lettering slightly to balance the vertical breathing room. */
+.plot-meta .plot-id { position: relative; top: -2px; }
