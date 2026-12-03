@@ -6,7 +6,7 @@
  * 优先输出预渲染 <img>；缺图时自动回退到这里的内联 SVG。
  */
 
-import { assetStore } from './assetLoader.js?v=2026.12.03-1600';
+import { assetStore } from './assetLoader.js?v=2026.12.03-15';
 
 const NS = 'xmlns="http://www.w3.org/2000/svg"';
 
@@ -32,11 +32,11 @@ const SOIL_DK = '#a8835e';
 const STEM = '#6d8a54';
 
 /* ------------------------------------------------------------------
-   果实槽位（首版每株固定 1 颗，收获后地块恢复为空地）
+   果实槽位（番茄单株一颗；玉米每株一穗）
    坐标系：植株画布 400 × 460，x/y 为果实中心点，w/h 为果实框尺寸。
    美术出图请按同一坐标放置果实，保证总览与特写的果实落在同一位置。
 
-   每种作物只显示一颗/穗，放在植株中部，便于辨认与采摘。
+   番茄单株挂一颗果实；玉米三株各挂一穗，便于逐个采摘。
    ------------------------------------------------------------------ */
 
 export const FRUIT_SLOTS = {
@@ -44,7 +44,9 @@ export const FRUIT_SLOTS = {
     { x: 126, y: 300, w: 88, h: 88, rot: -9 },
   ],
   corn: [
-    { x: 176, y: 180, w: 58, h: 92, rot: -8 },
+    { x: 112, y: 276, w: 46, h: 78, rot: -8 },
+    { x: 202, y: 246, w: 46, h: 78, rot: -5 },
+    { x: 292, y: 276, w: 46, h: 78, rot: -7 },
   ],
 };
 
@@ -264,13 +266,18 @@ export function plotCropSvg(crop, stage, picked = []) {
       .map((s, i) => {
         if (picked[i]) return '';
         const r = slotRect(s);
-        return `<span class="crop-fruit-slot" style="left:${r.left.toFixed(2)}%;top:${r.top.toFixed(2)}%;width:${r.w.toFixed(2)}%;height:${r.h.toFixed(2)}%;--rot:${s.rot}deg">${img}</span>`;
+        return `<span class="crop-fruit-slot" data-fruit="${i}" style="left:${r.left.toFixed(2)}%;top:${r.top.toFixed(2)}%;width:${r.w.toFixed(2)}%;height:${r.h.toFixed(2)}%;--rot:${s.rot}deg">${img}</span>`;
       })
       .join('');
     fruit = `<span class="crop-fruit">${fruit}</span>`;
   }
 
-  return `<span class="crop-plant">${plant}</span>${fruit}`;
+  const plantLayers = crop === 'corn'
+    ? ['left', 'center', 'right'].map((position) =>
+      `<span class="crop-plant-instance crop-plant-instance--${position}">${plant}</span>`
+    ).join('')
+    : plant;
+  return `<span class="crop-plant">${plantLayers}</span>${fruit}`;
 }
 
 export function fruitButtonLayer(crop, stage, picked = []) {

@@ -35,8 +35,8 @@ export const PICK = {
   pinchReleaseRatio: 0.58,
   // 拉够该距离（相对窗口宽度）即判定脱离：调低，小幅拖动即可采摘
   pullDistance: 0.05,
-  // 首版统一向右拉
-  onlyRight: true,
+  // 左右任一方向横向拉动均可采摘
+  onlyRight: false,
 };
 
 export const HAND = {

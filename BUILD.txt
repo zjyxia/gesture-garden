@@ -1,21 +1,4 @@
-手势菜园 · Gesture Garden
-BUILD 2026.12.03-1600
-打包时间：2026-12-03（Asia/Shanghai）
-来源：2026-11-24/gesture-garden/outputs（当前快照）
-
-如何确认版本
-- 打开页面后，右下角固定显示绿色圆点 + "BUILD 2026.12.03-1600"。
-- index.html 头部 <meta name="build" content="2026.12.03-1600" />，三份 CSS 与 JS 入口都带 ?v=2026.12.03-1600。
-- 如果徽章显示的是 2026.12.01-1500 / 1330 等旧号，说明打开的是旧包，请改用本目录。
-
-本包内容
-- 与 outputs/ 当前状态一致，仅排除 outputs/design/（概念图，不参与运行）。
-- 样式层为 css/style.css → css/paper.css → css/screens.css。
-- 每株 1 颗果实；番茄 10 秒成熟，玉米 8 秒成熟，采摘后地块恢复为空地。
-- 摄像头手势识别整合自“游戏逻辑和手势追踪”测试页；键鼠仍可用于预览。
-- 按钮、图标、手势教程与字体已按 UI 反馈调整。
-
-本地预览
-- 在本目录执行：python3 -m http.server 8130
-- 浏览器打开：http://localhost:8130/index.html
-- 点击“Agree & Start Camera”后，在右上角相机面板里开启摄像头；拒绝摄像头时仍可用鼠标与空格体验。
+Grow by Hand
+BUILD 2026.12.03-15
+Reference UI from Desktop/游戏. Seedling → young → mature.
+Harvest on overview, either direction; fade in place. Tomato +1, corn +3 per bed.
