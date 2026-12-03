@@ -25,3 +25,5 @@ body { background:#173c20; }
 #app .screen {position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:0!important;max-height:none!important;}
 #app .screen:not(.is-active) {display:none!important;}
 #app .screen.is-active {display:block!important;}
+/* Prevent focus scrolling the unscaled art canvas inside its fixed viewport. */
+#app .screen {overflow:clip!important;}
