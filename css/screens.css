@@ -4086,3 +4086,6 @@ body {
 /* Nudge only the lettering, leaving the tag artwork aligned with the status chip. */
 .plot-meta .plot-id { top: 0; }
 .plot-meta .plot-id-label { position: relative; top: -3px; }
+
+/* Slightly widen the wooden Plot A/B artwork. */
+.plot-meta .plot-id { background-size: 128% 100%; }
