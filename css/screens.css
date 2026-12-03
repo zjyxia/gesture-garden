@@ -4071,3 +4071,8 @@ body {
   #btnSeedPlay { min-height: 68px; gap: 9px; padding-inline: 18px; font-size: 19px; }
   .plot-meta .plot-state { min-height: 52px; padding: 10px 28px; font-size: 16px; }
 }
+
+/* Equal width for Plot A/B and their state badges. */
+.plot-meta .plot-id, .plot-meta .plot-state { width: 154px; box-sizing: border-box; }
+.plot-meta .plot-id { min-height: 46px; }
+@media (max-width: 600px) { .plot-meta .plot-id { min-height: 52px; } }
