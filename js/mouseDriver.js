@@ -98,10 +98,10 @@ export class MouseDriver extends DriverBase {
       this.lastY = event.clientY;
       this.emit('pinch:move', { dx, dy, x: event.clientX, y: event.clientY });
 
-      const right = Math.max(0, event.clientX - this.downX);
-      if (!this.pickDone && right >= PICK.pullDistance * window.innerWidth) {
+      const pull = Math.abs(event.clientX - this.downX);
+      if (!this.pickDone && pull >= PICK.pullDistance * window.innerWidth) {
         this.pickDone = true;
-        this.emit('pick:done', { distance: right });
+        this.emit('pick:done', { distance: pull, direction: Math.sign(event.clientX - this.downX) });
       }
     }
   }
