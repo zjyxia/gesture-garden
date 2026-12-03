@@ -4076,3 +4076,6 @@ body {
 .plot-meta .plot-id, .plot-meta .plot-state { width: 154px; box-sizing: border-box; }
 .plot-meta .plot-id { min-height: 46px; }
 @media (max-width: 600px) { .plot-meta .plot-id { min-height: 52px; } }
+
+/* Expand the hand-drawn plot tag artwork to match the status chip's visible width. */
+.plot-meta .plot-id { background-size: 118% 100%; }
