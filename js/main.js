@@ -1,5 +1,5 @@
 import { Game } from './game.js?v=2026.12.03-12';
-import { assetStore } from './assetLoader.js?v=2026.12.03-10';
+import { assetStore } from './assetLoader.js?v=2026.12.03-1600';
 
 async function boot() {
   await assetStore.load();
