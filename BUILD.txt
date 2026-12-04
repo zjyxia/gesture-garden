@@ -1,4 +1,3 @@
 Grow by Hand
-BUILD 2026.12.03-15
-Reference UI from Desktop/游戏. Seedling → young → mature.
-Harvest on overview, either direction; fade in place. Tomato +1, corn +3 per bed.
+BUILD 2026.12.03-17
+Independent HTML controls and supplied source artwork.

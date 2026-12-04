@@ -1,6 +1,6 @@
-import { GROWTH, GROWTH_BY_CROP } from './config.js?v=2026.12.03-15';
-import * as art from './assets.js?v=2026.12.03-15';
-import { MouseDriver } from './mouseDriver.js?v=2026.12.03-15';
+import { GROWTH, GROWTH_BY_CROP } from './config.js?v=2026.12.03-17';
+import * as art from './assets.js?v=2026.12.03-17';
+import { MouseDriver } from './mouseDriver.js?v=2026.12.03-17';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -591,7 +591,7 @@ export class Game {
     ui.hoe.style.top = '42%';
     this.refs.tillingKicker.textContent = `Tilling · Plot ${index === 0 ? 'A' : 'B'}`;
     if (this.refs.tillingHint) this.refs.tillingHint.textContent = '';
-    this.refs.tillingSheet.hidden = false;
+    this.refs.tillingSheet.hidden = true;
     this.refs.gardenTip.parentElement.hidden = true;
     this.updateGardenTip('Hold and sweep');
   }
@@ -1062,7 +1062,7 @@ export class Game {
       this.state.lastActionAt = Date.now();
       this.renderAll(true);
       this.updateGardenTip();
-    }, 620);
+    }, 850);
   }
 
   spawnReward(x, y, crop) {
