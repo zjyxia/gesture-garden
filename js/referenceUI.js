@@ -12,9 +12,29 @@ export function mountReferenceUI(game) {
   start.querySelector('#refStart').onclick = () => game.beginPreview(false);
   start.querySelector('#refSkip').onclick = () => game.beginPreview(true);
   const garden = make('overview', `<header class="new-hud"><h1>🌱 Grow by Hand</h1><span>🍅 Tomatoes <b class="ref-tomato">00</b></span><span>🌽 Corn <b class="ref-corn">00</b></span></header><aside class="tutorial"><h2>Grow with your hands</h2><ol class="instructions"><li><b>Till</b><span>Side palm · sweep</span></li><li><b>Sow</b><span>Curl · open</span></li><li><b>Pick</b><span>Pinch · pull left or right</span></li></ol></aside>${button('refCamera','Camera',1150,30,220,65)}${button('refEnd','End Game',1390,30,240,65)}${[0,1].map(i=>`<div class="live-bed" style="left:${440+i*580}px"></div><div class="ref-crop-window" style="left:${420+i*580}px"><div class="ref-stage"></div></div>${button('refPlot'+i,'Plot '+(i?'B':'A'),440+i*580,110,550,615)}<div class="plot-label" style="left:${510+i*580}px">Plot ${i?'B':'A'}<span class="ref-state">EMPTY</span></div><span class="ref-timer" style="left:${520+i*580}px"></span>`).join('')}`);
-  garden.querySelector('#refCamera').onclick = () => game.openGestureDock();
+  garden.insertAdjacentHTML('afterbegin', `
+    <svg class="ref-filter-defs" width="0" height="0" aria-hidden="true">
+      <filter id="ref-harvest-outline" x="-10%" y="-10%" width="120%" height="120%">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="expanded" />
+        <feFlood flood-color="#ffe59a" />
+        <feComposite in2="expanded" operator="in" />
+        <feComposite in2="SourceAlpha" operator="out" result="outline" />
+        <feMerge>
+          <feMergeNode in="outline" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </svg>`);
+  garden.append(game.refs.tillingSheet, game.refs.seedSheet, game.refs.seedMenu);
+  const cameraButton = garden.querySelector('#refCamera');
+  cameraButton.setAttribute('aria-controls', 'gestureDock');
+  cameraButton.onclick = () => {
+    if (game.refs.gestureDock.hidden) game.openGestureDock();
+    else game.closeGestureDock();
+  };
   garden.querySelector('#refEnd').onclick = () => game.endGame();
   const hitboxes = [0,1].map(i=> garden.querySelector('#refPlot'+i));
+  hitboxes.forEach(el => { el.style.height = '726px'; });
   hitboxes.forEach((el,i)=>el.onclick=()=>game.onPlotClick(i));
   // Pointer gestures use the same visible bed bounds as the reference composition.
   const oldPinch = game.onPinchStart.bind(game);
@@ -23,18 +43,26 @@ export function mountReferenceUI(game) {
     game.plotUI.forEach((ui,i)=>ui.el=hitboxes[i]);
     try { oldPinch(payload); } finally { game.plotUI.forEach((ui,i)=>ui.el=original[i]); }
   };
-  const result = make('result', `<header class="summary-title">Grow by Hand · Harvest Summary</header><section class="summary-card"><h1>Harvest Complete!</h1><p>Your garden’s harvest</p><div class="summary-row">🍅 Tomatoes <b id="refTomatoes">00</b></div><div class="summary-row">🌽 Corn <b id="refCorn">00</b></div><div class="ref-total">0 crops harvested</div></section><img class="harvest-basket" src="assets/source/basket.png" alt="A basket of tomatoes and corn" />${button('refReplay','Play Again',130,777,600,103)}`);
+  const result = make('result', `<header class="summary-title">Grow by Hand · Harvest Summary</header><section class="summary-card"><h1>Harvest Complete!</h1><p>Your garden’s harvest</p><div class="summary-row">🍅 Tomatoes <b id="refTomatoes">00</b></div><div class="summary-row">🌽 Corn <b id="refCorn">00</b></div><div class="ref-total">0 crops harvested</div><button id="refReplay" class="ref-control" type="button"><span>Play Again</span></button></section><img class="harvest-basket" src="assets/source/basket.png" alt="A basket of tomatoes and corn" />`);
   result.querySelector('#refReplay').onclick=()=>game.replay();
   const stages=[...garden.querySelectorAll('.ref-stage')];
   const states=[...garden.querySelectorAll('.ref-state')];
   const timers=[...garden.querySelectorAll('.ref-timer')];
+  const beds = [...garden.querySelectorAll('.live-bed')];
   function sync() {
-    const scale = Math.min(innerWidth / 1672, innerHeight / 941);
+    const screen = document.querySelector('#app .screen.is-active');
+    const scale = Math.min(screen.clientWidth / 1672, screen.clientHeight / 941);
+    cameraButton.setAttribute('aria-expanded', String(!game.refs.gestureDock.hidden));
     document.documentElement.style.setProperty('--reference-scale',scale);
     garden.querySelector('.ref-tomato').textContent=String(game.state.counts.tomato).padStart(2,'0');
     garden.querySelector('.ref-corn').textContent=String(game.state.counts.corn).padStart(2,'0');
     game.state.plots.forEach((plot,i)=>{
       const stage=game.stageOf(plot);
+      const selected = game.state.activePlot === i;
+      beds[i].classList.toggle('is-selected', selected);
+      stages[i].classList.toggle('is-harvest-selected', selected && stage?.key === 'mature');
+      states[i].parentElement.classList.toggle('is-selected', selected);
+      hitboxes[i].setAttribute('aria-pressed', String(selected));
       const key=stage?`${plot.crop}-${stage.key}`:'';
       if(stages[i].dataset.key!==key){
         stages[i].dataset.key=key;
