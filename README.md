@@ -1,89 +1,101 @@
-# 手势菜园 · 可运行包
+# Grow by Hand
 
-**BUILD 2026.12.03-14** · 本地静态页面，无需构建，入口 `index.html`。
+摄像头手势种植小游戏，使用 HTML、CSS、JavaScript 和 MediaPipe Hand Landmarker，支持两块菜地分别种植番茄和玉米。本文更新于 2026-12-05。
 
-> 打开后先看右下角：应显示 `● BUILD 2026.12.03-14`。
-> 若显示 2026.11.30-1756、2026.11.26 或没有徽章，说明打开的是旧包。
+## 启动方式
 
-## 启动
+需要 Python 3、支持摄像头的现代浏览器和可用摄像头。
 
-**macOS 双击**：`Start Garden.command`
+- Windows 双击 Start-Garden-Edge.cmd，通过 start_garden_edge.py 启动本地 HTTP 服务并打开 Edge。服务窗口需保持开启，Ctrl+C 停止服务。
+- macOS 双击 Start Garden.command。如缺少执行权限，在终端执行 chmod +x "Start Garden.command"。
+- 手动启动可在根目录执行 python -m http.server 8123 --bind 127.0.0.1，随后打开 http://127.0.0.1:8123/index.html。macOS 可使用 python3。
 
-- 首次可能被 Gatekeeper 拦截：右键 → 打开 → 仍要打开。
-- 若提示没有权限：`chmod +x "Start Garden.command"` 后再双击。
-- 脚本自动选空闲端口（8123 起），启动本地服务并打开浏览器；Ctrl+C 或关闭终端停止。
+页面使用 ES modules 和 fetch，需要通过 HTTP 服务访问。远程部署需要 HTTPS 以使用摄像头。本地可使用 localhost 或 127.0.0.1。修改文件后按 Ctrl+F5 强制刷新。
 
-**手动**：
+## 开始界面与摄像头
 
-```bash
-cd 本目录
-python3 -m http.server 8123 --bind 127.0.0.1
-# http://127.0.0.1:8123/index.html
-```
+- Enable Camera 启动摄像头流程，按浏览器提示授权。
+- Not Now 留在开始界面，顶部居中显示 “Please enable your camera to start the game.”，约 2.8 秒后消失。
+- 游戏顶部 Camera 按钮切换摄像头预览的显示状态。
+- 摄像头用于本地手势识别，视频不录制或上传。
 
-必须用 HTTP，不能 `file://`：页面是 ES modules，且素材清单走 `fetch`。
-`file://` 下只能看到 CSS 布局（按钮等样式与 HTTP 一致），图片与交互不会加载。
+## 玩法
 
-## 目录结构
+1. 点击空菜地，手掌侧向摄像头并水平扫动，完成松土。
+2. 点击已松土菜地，选择 Tomato 或 Corn，再点击 Plant it。
+3. 收拢手指，将掌心朝下后张开，完成播种。
+4. 等待幼苗、生长期和成熟期。
+5. 选择成熟菜地，指尖捏合后向左或向右拉动，完成采摘。
+6. 收获数量增加，出现收获反馈，菜地恢复为空地，可继续种植。
+7. End Game 打开结算，Play Again 重新开始。
 
-```
-index.html              入口（含 BUILD 徽章、<meta name="build">）
-BUILD.txt               本包版本与来源
-css/                    style → paper → screens（后者覆盖前者，无 clay.css）
-js/                     main / game / assets / assetLoader / mouseDriver / driverBase / handMath / config
-assets/                 manifest.json（61 项，大图已转 WebP）、hand_landmarker.task
-vendor/tasks-vision/    MediaPipe bundle 与 wasm
-gesture-test-hub.html   摄像头手势追踪器（离线使用项目内 MediaPipe 模型）
-Start Garden.command    一键启动
-README.md
-```
+默认生长时间由 js/config.js 中 GROWTH_BY_CROP 设置。
 
-## 缓存与版本
-
-- 三份 CSS 与 JS 入口统一带 `?v=2026.12.03-14`，ES module 内部 import 也带同一版本，避免旧缓存混用。
-- 改动样式后把 index.html 与 js 里的 `2026.12.03-14` 统一替换成新值即可强制刷新。
-
-## 界面适配
-
-- 按钮文字不换行并使用响应式字号和内边距，窄屏时菜单按钮自动分栏。
-- 作物标签图标与文字采用正常行内排布，避免标签变长时互相遮挡。
-- 手势教程集中在总览左侧卡片；字体优先使用 Avenir Next，并回退到系统中文字体。
-
-## 加载性能
-
-| 指标 | 改前 | 改后 |
+| 作物 | 幼苗阶段 | 后续生长至成熟 |
 | --- | --- | --- |
-| 首屏请求数 | 72 | 45 |
-| 首屏字节 | 7.88 MB | 0.98 MB |
-| 全部素材就绪 | 7.88 MB / 阻塞建 Game | 2.48 MB / 后台补载 |
-| 4Mbps + 150ms 首屏可用 | 6.22 s（`?assets=all` 复现旧行为） | 3.14 s |
+| 番茄 | 5 秒 | 5 秒 |
+| 玉米 | 3 秒 | 5 秒 |
 
-- `assetLoader` 首屏只等 `consent + ui`，其余按屏 ensure、空闲补载，加载完成自动重绘。
-- 12 张大图 PNG → WebP q86：6.03MB → 0.62MB（原图备份在源目录 `work/archive/png-20261201/`）。
-- 调试需要一次载全：网址加 `?assets=all`。
+## 最新界面与反馈
 
-## 玩法与操作
+- 选种弹窗使用写实番茄和玉米透明 PNG，调整图片高度及英文名称间距。
+- 播种弹窗使用种子 PNG。
+- 生长提示分别使用青番茄和青玉米 PNG。
+- 采摘提示分别使用成熟番茄和玉米 PNG。
+- 松土、播种、生长和采摘显示对应提示，操作完成后提供动画和状态反馈。
+- 选种弹窗保持场景亮度，结算数量与 Play Again 按钮分开显示。
 
-- 两块地可分别种番茄或玉米；每盆番茄一株，玉米三株错落生长。
-- 作物依次经历幼苗、青年期和成熟期；番茄播种后 5 秒进入青年期、10 秒成熟，玉米 3 秒进入青年期、8 秒成熟。
-- 点击空地后做侧掌横扫松土；选种后先收拢手指，再掌心朝下张开播种；成熟后在总览中捏合并向左或向右拉动采摘，无需点击作物。
-- 鼠标在成熟地块上按住并向左或向右拖动即可采摘，空格仍可预览播种；作物淡出后地块恢复为空地。
-- `End Game` 结算，`Play Again` 重开；结束时会停止摄像头。
+## 音乐与音效
 
-## 摄像头手势
+音频播放逻辑位于 js/main.js，操作成功事件由 js/game.js 发出。
 
-- 首次点“Agree & Start Camera”进入菜园后，打开右上角相机面板并点击“开启摄像头”。浏览器会请求摄像头权限。
-- 识别流程沿用测试页的 MediaPipe Hand Landmarker 判定，包括侧掌往返松土、收拢后掌心朝下张开播种、捏合后横向拉动采摘，以及追踪丢失时清空候选动作。
-- 手部图像在本机浏览器内处理。模型使用项目 `vendor/tasks-vision/` 与 `assets/hand_landmarker.task`。
+- 首次与页面交互后循环播放 BGM。
+- Camera 左侧的 ♫ 按钮控制 BGM，点击暂停，再次点击从暂停处继续。
+- 切换到其他标签页时暂停，返回后按音乐开关状态继续播放。
+- 松土、播种、采摘成功时分别触发对应音效。
+- BGM 常规音量为 0.08，成功音效播放期间暂降到 0.035，结束后恢复。
+- 成功音效使用响度平衡后的 WAV，播放音量为 0.8。
+- 播种音效已恢复最初的响度调整版本，后续柔化处理已撤回。
 
-## 素材
+实际听感受系统音量和播放设备影响，展示前需在实际设备上确认混音。
 
-- `assets/manifest.json`：61 项全部 `status: ready`，文件均存在。
-- `?assets=all` 走完全部五屏：无 404、无控制台错误。
-- 缺图/解码失败会自动回退到 `assets.js` 的程序化 SVG。
+## 文件结构
 
-## 已知事项
+| 路径 | 用途 |
+| --- | --- |
+| index.html | 页面入口和基础界面 |
+| css/ | 基础样式、各界面样式 |
+| css/reference.css | 当前场景布局、弹窗、音乐按钮等覆盖样式 |
+| js/main.js | 初始化、BGM、音乐开关、成功音效 |
+| js/game.js | 游戏状态、操作处理、计数、弹窗 |
+| js/referenceUI.js | 开始、游戏、结算界面及交互 |
+| js/config.js | 生长时间等配置 |
+| js/assets.js、js/assetLoader.js | 图形生成及资源加载 |
+| assets/img/ui/ | UI 图片，包括番茄、玉米、青果、种子和钉耙 PNG |
+| assets/audio/bgm.wav | 背景音乐 |
+| assets/audio/ | 原始音效松土.wav、播种.wav、采摘.wav |
+| assets/audio/till.wav、sow.wav、harvest.wav | 游戏实际播放的调音版，三个文件均位于 assets/audio |
+| assets/source/ | 场景源素材 |
+| assets/manifest.json | 资源清单 |
+| assets/hand_landmarker.task | 手部识别模型 |
+| vendor/tasks-vision/ | MediaPipe 运行文件及 WASM |
+| gesture-test-hub.html | 摄像头手势识别页面 |
+| Start-Garden-Edge.cmd、start_garden_edge.py | Windows 启动器 |
+| Start Garden.command | macOS 启动器 |
 
-- 特写背景 `assets/img/closeup/bg-closeup@2x.webp` 仍是临时木盆版本，素材侧出新版后直接替换文件即可，无需改代码。
-- 本包不含 `outputs/design/` 概念图。
-- 无音频。
+根目录的图片和音频已移至 assets 对应子目录，并更新代码引用。交付时复制完整项目文件夹，保留目录关系。
+
+## 交付检查与当前状态
+
+- 从启动器打开游戏，确认摄像头授权和预览。
+- 验证 Not Now 留在开始页并显示提示。
+- 对番茄和玉米各完成一次松土、播种、生长、采摘。
+- 检查弹窗图片、收获数量、结算和重新开始。
+- 检查 BGM、暂停续播、操作音效和混音音量。
+- 使用开发者工具检查资源 404 和运行错误。
+
+开发过程中已进行相关 JavaScript 语法和资源路径检查，尚需在交付设备上完整试玩。此前 GitHub 推送因无法解析 github.com 而未完成，远程分支尚未确认包含这些更新。
+
+仓库 https://github.com/zjyxia/gesture-garden
+
+本次目标分支 gameplay-feedback-update。

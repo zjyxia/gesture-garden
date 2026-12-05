@@ -335,11 +335,12 @@ export class Game {
 
   beginPreview(skip) {
     if (this.consentBusy) return;
-    this.consentBusy = true;
     if (skip) {
-      this.enterGarden('Preview mode: open Camera to sow with hand gestures.');
+      this.refs.toastStack.querySelector('.toast--camera-required')?.remove();
+      this.toast('Please enable your camera to start the game.', 'camera-required');
       return;
     }
+    this.consentBusy = true;
     this.refs.consentActions.hidden = true;
     this.refs.consentLoading.hidden = false;
     this.refs.consentLoadingText.textContent = 'Getting the garden ready…';
@@ -624,7 +625,15 @@ export class Game {
     sheet.dataset.actionKey = key;
     this.refs.tillingKicker.textContent = [action, activePlot === 0 ? 'Plot A' : 'Plot B', CROP_ONE[plot.crop]]
       .filter(Boolean).join(' · ');
-    this.refs.plotActionArt.innerHTML = tilling ? art.hoeSvg() : art.fruitSvg(plot.crop, stage === 'mature');
+    this.refs.plotActionArt.innerHTML = tilling
+      ? '<img src="./assets/img/ui/tilling-rake.webp" alt="">'
+      : action === 'Growing'
+        ? (plot.crop === 'corn'
+          ? '<img src="./assets/img/ui/青玉米.png" alt="">'
+          : '<img src="./assets/img/ui/青番茄.png" alt="">')
+        : (plot.crop === 'corn'
+          ? '<img src="./assets/img/ui/玉米-透明背景.png" alt="">'
+          : '<img src="./assets/img/ui/番茄-透明背景.png" alt="">');
     this.refs.plotActionTitle.textContent = tilling ? 'Turn your palm sideways and sweep'
       : action === 'Harvesting' ? 'Pinch, then pull' : 'Your crop is growing';
     this.refs.tillingHint.textContent = tilling
@@ -675,6 +684,7 @@ export class Game {
     const plot = this.state.plots[index];
     if (!plot || plot.status !== 'empty') return;
     plot.status = 'tilled';
+    document.dispatchEvent(new CustomEvent('garden:success', { detail: 'till' }));
     const ui = this.plotUI[index];
     ui.el.classList.remove('is-tilling');
     this.refs.gardenTip.parentElement.hidden = false;
@@ -799,6 +809,7 @@ export class Game {
     if (!plot || plot.status !== 'tilled' || !crop) return;
 
     this.state.mode = 'planting';
+    document.dispatchEvent(new CustomEvent('garden:success', { detail: 'sow' }));
     plot.status = 'growing';
     plot.crop = crop;
     plot.plantedAt = Date.now();
@@ -1071,6 +1082,7 @@ export class Game {
     if (!plot || this.stageOf(plot)?.key !== 'mature') return;
 
     this.state.mode = 'harvesting';
+    document.dispatchEvent(new CustomEvent('garden:success', { detail: 'harvest' }));
     this.state.activePlot = plotIndex;
     this.updateGardenTip();
     const crop = plot.crop;
