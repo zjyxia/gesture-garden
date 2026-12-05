@@ -9,8 +9,6 @@ import { PICK, SWEEP } from './config.js?v=2026.12.03-15';
  *   移动          → tool:move（锄头跟手）
  *   按住左键横拖  → sweep:done
  *   按住左键拖拽  → pinch:start / pinch:move / pinch:end / pick:done
- * 键盘：
- *   空格          → 模拟「收拢 → 张开」的播种序列
  */
 export class MouseDriver extends DriverBase {
   constructor() {
@@ -21,13 +19,10 @@ export class MouseDriver extends DriverBase {
     this.sweepDone = false;
     this.pinchActive = false;
     this.pickDone = false;
-    this.seedRunning = false;
-    this.seedTimers = [];
 
     this.handleMove = this.handleMove.bind(this);
     this.handleDown = this.handleDown.bind(this);
     this.handleUp = this.handleUp.bind(this);
-    this.handleKey = this.handleKey.bind(this);
   }
 
   start() {
@@ -37,7 +32,6 @@ export class MouseDriver extends DriverBase {
     window.addEventListener('pointerdown', this.handleDown);
     window.addEventListener('pointerup', this.handleUp);
     window.addEventListener('pointercancel', this.handleUp);
-    window.addEventListener('keydown', this.handleKey);
     this.emit('started');
   }
 
@@ -48,10 +42,6 @@ export class MouseDriver extends DriverBase {
     window.removeEventListener('pointerdown', this.handleDown);
     window.removeEventListener('pointerup', this.handleUp);
     window.removeEventListener('pointercancel', this.handleUp);
-    window.removeEventListener('keydown', this.handleKey);
-    this.seedTimers.forEach((t) => clearTimeout(t));
-    this.seedTimers = [];
-    this.seedRunning = false;
     this.resetDrag();
     this.emit('stopped');
   }
@@ -128,23 +118,4 @@ export class MouseDriver extends DriverBase {
     this.resetDrag();
   }
 
-  handleKey(event) {
-    if (!this.running || event.code !== 'Space') return;
-    if (event.target instanceof Element && event.target.closest('input, textarea')) return;
-    event.preventDefault();
-    this.playSeedSequence();
-  }
-
-  /** 播种序列：收拢后立即张开，不再人为等待 */
-  playSeedSequence() {
-    if (this.seedRunning) return;
-    this.seedRunning = true;
-    this.emit('seed:hint', { code: 'holding', progress: 1 });
-    this.seedTimers.push(
-      setTimeout(() => {
-        this.emit('seed:done', {});
-        this.seedRunning = false;
-      }, 60)
-    );
-  }
 }

@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#f4f0e3" />
   <meta name="build" content="2026.12.03-17" />
   <title>Grow by Hand</title>
-  <link rel="stylesheet" href="./css/style.css?v=2026.12.03-17" />
+  <link rel="stylesheet" href="./css/style.css?v=gesture-sowing" />
   <link rel="stylesheet" href="./css/paper.css?v=2026.12.03-17" />
-  <link rel="stylesheet" href="./css/screens.css?v=2026.12.03-17" />
-  <link rel="stylesheet" href="./css/reference.css?v=2026.12.03-17" />
+  <link rel="stylesheet" href="./css/screens.css?v=gesture-sowing" />
+  <link rel="stylesheet" href="./css/reference.css?v=music-in-header" />
 </head>
 <body data-screen="consent">
   <div class="paper-noise" aria-hidden="true"></div>
@@ -153,16 +153,23 @@
       </div>
 
       <!-- 松土提示 -->
-      <div class="sheet sheet--till" id="tillingSheet" hidden>
+      <div class="sheet plot-action-sheet" id="tillingSheet" role="region" aria-labelledby="plotActionTitle" hidden>
         <div class="sheet-art">
-          <div class="sheet-art-circle" data-art="hoe"></div>
+          <div class="sheet-art-circle" id="plotActionArt" data-art="hoe"></div>
         </div>
         <div class="sheet-copy">
-          <p class="sheet-kicker" id="tillingKicker">Tilling · Plot A</p>
-          <h3>Hold and sweep.</h3>
-          <div class="drag-guide" aria-hidden="true"><span>←</span><i></i><span>→</span></div>
+          <p class="sheet-kicker" id="tillingKicker"></p>
+          <h3 id="plotActionTitle"></h3>
+          <p class="sheet-hint" id="tillingHint" aria-live="polite"></p>
+          <div class="seed-steps">
+            <span class="seed-step is-active"><i>1</i><span id="plotActionStep1"></span></span>
+            <span class="seed-step"><i>2</i><span id="plotActionStep2"></span></span>
+          </div>
+          <div class="hold-bar"><i id="plotActionProgress"></i></div>
         </div>
-        <button class="sheet-close" id="btnCancelTill" type="button" aria-label="Cancel tilling">×</button>
+        <div class="sheet-actions">
+          <button class="sheet-close sheet-close--inline" id="btnCancelTill" type="button">Cancel</button>
+        </div>
       </div>
 
       <!-- 种子菜单 -->
@@ -174,12 +181,12 @@
 
           <div class="seed-options" id="seedOptions">
             <button class="seed-option" data-crop="tomato" type="button">
-              <span class="seed-option-art" data-icon="tomato-big"></span>
+              <span class="seed-option-art"><img src="./assets/img/ui/番茄-透明背景.png" alt="" /></span>
               <span class="seed-option-name">Tomato</span>
               <span class="seed-option-check">✓</span>
             </button>
             <button class="seed-option" data-crop="corn" type="button">
-              <span class="seed-option-art" data-icon="corn-big"></span>
+              <span class="seed-option-art"><img src="./assets/img/ui/玉米-透明背景.png" alt="" /></span>
               <span class="seed-option-name">Corn</span>
               <span class="seed-option-check">✓</span>
             </button>
@@ -193,15 +200,15 @@
       </div>
 
       <!-- 播种提示 -->
-      <div class="sheet sheet--seed" id="seedSheet" hidden>
+      <div class="sheet sheet--seed plot-action-sheet" id="seedSheet" hidden>
         <span class="tape tape--sheet"></span>
         <div class="sheet-art">
-          <div class="sheet-art-circle" data-art="seed"></div>
+          <div class="sheet-art-circle"><img src="./assets/img/ui/种子.png" alt="" /></div>
         </div>
         <div class="sheet-copy">
           <p class="sheet-kicker" id="seedKicker">Sowing · Plot A</p>
           <h3>Curl, then open palm down</h3>
-          <p class="sheet-hint" id="seedHint">Curl your fingers, turn your palm down, then open. Preview: press <kbd>Space</kbd>.</p>
+          <p class="sheet-hint" id="seedHint">Curl your fingers, turn your palm down, then open.</p>
           <div class="seed-steps">
             <span class="seed-step is-active" id="seedStep1"><i>1</i>Curl fingers</span>
             <span class="seed-step" id="seedStep2"><i>2</i>Palm down + open</span>
@@ -209,7 +216,6 @@
           <div class="hold-bar"><i id="seedProgress"></i></div>
         </div>
         <div class="sheet-actions">
-          <button class="btn btn--primary" id="btnSeedPlay" type="button">Drop the seed <kbd>Space</kbd></button>
           <button class="sheet-close sheet-close--inline" id="btnCancelSeed" type="button">Cancel</button>
         </div>
       </div>
@@ -330,16 +336,12 @@
     </section>
   </div>
 
-  <aside class="gesture-dock" id="gestureDock" hidden aria-label="Camera gesture controls">
-    <header class="gesture-dock-head">
-      <strong>Camera gestures</strong>
-      <button class="gesture-dock-close" id="btnCloseGestureDock" type="button" aria-label="Close camera controls">×</button>
-    </header>
+  <aside class="gesture-dock" id="gestureDock" hidden aria-label="Camera preview">
     <iframe id="gestureHub" title="Camera gesture tracking" allow="camera" loading="lazy"></iframe>
   </aside>
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/main.js?v=2026.12.03-17"></script>
+  <script type="module" src="./js/main.js?v=original-sowing"></script>
 </body>
 </html>

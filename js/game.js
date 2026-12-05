@@ -1,6 +1,6 @@
 import { GROWTH, GROWTH_BY_CROP } from './config.js?v=2026.12.03-17';
 import * as art from './assets.js?v=2026.12.03-17';
-import { MouseDriver } from './mouseDriver.js?v=2026.12.03-17';
+import { MouseDriver } from './mouseDriver.js?v=gesture-sowing';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -36,7 +36,6 @@ export class Game {
       frozen: false,
       durations: { ...GROWTH },
       durationsByCrop: { ...GROWTH_BY_CROP },
-      lastActionAt: 0,
     };
     this.driver = new MouseDriver();
     this.gestureAttempt = null;
@@ -64,13 +63,17 @@ export class Game {
       btnGestureCameraC: $('#btnGestureCameraC'),
       gestureDock: $('#gestureDock'),
       gestureHub: $('#gestureHub'),
-      btnCloseGestureDock: $('#btnCloseGestureDock'),
       gardenTip: $('#gardenTip'),
       plotsWrap: $('#plots'),
       // sheets
       tillingSheet: $('#tillingSheet'),
       tillingKicker: $('#tillingKicker'),
       tillingHint: $('#tillingHint'),
+      plotActionTitle: $('#plotActionTitle'),
+      plotActionArt: $('#plotActionArt'),
+      plotActionStep1: $('#plotActionStep1'),
+      plotActionStep2: $('#plotActionStep2'),
+      plotActionProgress: $('#plotActionProgress'),
       btnCancelTill: $('#btnCancelTill'),
       seedMenu: $('#seedMenu'),
       seedOptions: $('#seedOptions'),
@@ -83,7 +86,6 @@ export class Game {
       seedStep1: $('#seedStep1'),
       seedStep2: $('#seedStep2'),
       seedProgress: $('#seedProgress'),
-      btnSeedPlay: $('#btnSeedPlay'),
       btnCancelSeed: $('#btnCancelSeed'),
       // debug
       debugToggle: $('#debugToggle'),
@@ -133,7 +135,6 @@ export class Game {
 
     this.refs.btnGestureCamera.addEventListener('click', () => this.openGestureDock());
     this.refs.btnGestureCameraC.addEventListener('click', () => this.openGestureDock());
-    this.refs.btnCloseGestureDock.addEventListener('click', () => this.closeGestureDock());
     this.refs.gestureHub.addEventListener('load', () => {
       this.refs.gestureHub.contentWindow?.setFarmGesture?.(this.gestureAttempt);
       if (this.refs.gestureDock.hidden) this.refs.gestureHub.contentWindow?.stopGestureCamera?.();
@@ -211,7 +212,7 @@ export class Game {
       if (btn) this.onPlotClick(Number(btn.dataset.plot));
     });
 
-    this.refs.btnCancelTill.addEventListener('click', () => this.cancelTilling());
+    this.refs.btnCancelTill.addEventListener('click', () => this.cancelPlotAction());
     this.refs.btnSeedMenuClose.addEventListener('click', () => this.closeSeedMenu());
     this.refs.btnSeedMenuCancel.addEventListener('click', () => this.closeSeedMenu());
     this.refs.seedMenu.addEventListener('click', (event) => {
@@ -219,8 +220,7 @@ export class Game {
     });
     this.refs.seedOptions.addEventListener('click', (event) => this.onSeedOptionClick(event));
     this.refs.btnSeedConfirm.addEventListener('click', () => this.openSeedSheet());
-    this.refs.btnSeedPlay.addEventListener('click', () => this.driver.playSeedSequence());
-    this.refs.btnCancelSeed.addEventListener('click', () => this.cancelSeeding());
+    this.refs.btnCancelSeed.addEventListener('click', () => this.cancelPlotAction());
 
     this.refs.debugToggle.addEventListener('click', () => {
       this.refs.debugPanel.hidden = !this.refs.debugPanel.hidden;
@@ -240,8 +240,6 @@ export class Game {
 
     this.driver.on('tool:move', (payload) => this.onToolMove(payload));
     this.driver.on('sweep:done', () => this.onSweepDone());
-    this.driver.on('seed:hint', (payload) => this.onSeedHint(payload));
-    this.driver.on('seed:done', () => this.onSeedDone());
     this.driver.on('pinch:start', (payload) => this.onPinchStart(payload));
     this.driver.on('pinch:move', (payload) => this.onPinchMove(payload));
     this.driver.on('pinch:end', (payload) => this.onPinchEnd(payload));
@@ -275,6 +273,7 @@ export class Game {
   }
 
   clearTimers() {
+    this.finishPlotAction = null;
     this.timers.forEach((id) => clearTimeout(id));
     this.timers.clear();
   }
@@ -336,11 +335,12 @@ export class Game {
 
   beginPreview(skip) {
     if (this.consentBusy) return;
-    this.consentBusy = true;
     if (skip) {
-      this.enterGarden('Preview mode · mouse and keyboard.');
+      this.refs.toastStack.querySelector('.toast--camera-required')?.remove();
+      this.toast('Please enable your camera to start the game.', 'camera-required');
       return;
     }
+    this.consentBusy = true;
     this.refs.consentActions.hidden = true;
     this.refs.consentLoading.hidden = false;
     this.refs.consentLoadingText.textContent = 'Getting the garden ready…';
@@ -365,7 +365,7 @@ export class Game {
 
   openGestureDock() {
     this.refs.gestureDock.hidden = false;
-    if (!this.refs.gestureHub.src) this.refs.gestureHub.src = './gesture-test-hub.html?mode=farm';
+    if (!this.refs.gestureHub.src) this.refs.gestureHub.src = './gesture-test-hub.html?mode=farm&view=preview';
     this.syncGestureTarget();
     this.refs.gestureHub.contentWindow?.setFarmGesture?.(this.gestureAttempt);
     this.refs.gestureHub.contentWindow?.startGestureCamera?.();
@@ -384,8 +384,8 @@ export class Game {
     } else if (!this.state.frozen && this.state.mode === 'seeding') {
       target = { kind: 'seed', index: this.state.activePlot, seed: this.state.seedCrop };
     } else if (!this.state.frozen && this.state.screen === 'overview' && this.state.mode === 'idle') {
-      const index = this.state.plots.findIndex((plot) => this.stageOf(plot)?.key === 'mature');
-      if (index >= 0) target = { kind: 'pick', index };
+      const index = this.state.activePlot;
+      if (index != null && this.stageOf(this.state.plots[index])?.key === 'mature') target = { kind: 'pick', index };
     }
     const previous = this.gestureAttempt;
     if (previous?.kind === target?.kind && previous?.index === target?.index && previous?.seed === target?.seed) return;
@@ -544,6 +544,7 @@ export class Game {
       else text = 'Growing quietly';
     }
     this.refs.gardenTip.textContent = text;
+    this.syncPlotActionSheet();
     this.syncGestureTarget();
   }
 
@@ -568,12 +569,83 @@ export class Game {
   /* ---------------------------------------------------------------- */
 
   onPlotClick(index) {
-    if (this.state.frozen || this.state.mode !== 'idle') return;
-    if (Date.now() - this.state.lastActionAt < 120) return;
     const plot = this.state.plots[index];
+    if (!plot || this.state.frozen || this.state.screen !== 'overview') return;
+    this.finishPlotAction?.();
+    const { mode, activePlot } = this.state;
+    if (mode !== 'idle' && activePlot === index) return;
+    if (mode === 'tilling') this.cancelTilling();
+    else if (mode === 'seedMenu') this.closeSeedMenu();
+    else if (mode === 'seeding') this.cancelSeeding();
+    else if (mode === 'picking') this.onPinchEnd();
+
+    this.state.activePlot = index;
     if (plot.status === 'empty') this.startTilling(index);
     else if (plot.status === 'tilled') this.openSeedMenu(index);
-    // Growing beds stay on the garden overview. Crops are harvested with a pinch-pull gesture.
+    else this.updateGardenTip();
+  }
+
+  holdPlotCompletion(settle, duration) {
+    const finish = () => {
+      this.finishPlotAction = null;
+      settle();
+    };
+    this.finishPlotAction = finish;
+    this.later(() => {
+      if (this.finishPlotAction === finish) finish();
+    }, duration);
+  }
+
+  cancelPlotAction() {
+    if (this.finishPlotAction) this.finishPlotAction();
+    else if (this.state.mode === 'tilling') this.cancelTilling();
+    else if (this.state.mode === 'seeding') this.cancelSeeding();
+    else {
+      if (this.state.mode === 'picking') this.onPinchEnd();
+      this.state.activePlot = null;
+      this.updateGardenTip();
+    }
+  }
+
+  syncPlotActionSheet() {
+    const { screen, mode, activePlot } = this.state;
+    const sheet = this.refs.tillingSheet;
+    const plot = this.state.plots[activePlot];
+    const tilling = mode === 'tilling' || mode === 'tillComplete';
+    const show = screen === 'overview' && plot &&
+      (tilling || mode === 'picking' || mode === 'harvesting' || (mode === 'idle' && plot.status === 'growing'));
+    sheet.hidden = !show;
+    if (!show) return;
+
+    const stage = this.stageOf(plot)?.key;
+    const action = tilling ? 'Tilling' : stage === 'mature' ? 'Harvesting' : 'Growing';
+    const complete = mode === 'tillComplete' || mode === 'harvesting';
+    const key = [action, activePlot, plot.crop, complete].join('|');
+    if (sheet.dataset.actionKey === key) return;
+    sheet.dataset.actionKey = key;
+    this.refs.tillingKicker.textContent = [action, activePlot === 0 ? 'Plot A' : 'Plot B', CROP_ONE[plot.crop]]
+      .filter(Boolean).join(' · ');
+    this.refs.plotActionArt.innerHTML = tilling
+      ? '<img src="./assets/img/ui/tilling-rake.webp" alt="">'
+      : action === 'Growing'
+        ? (plot.crop === 'corn'
+          ? '<img src="./assets/img/ui/青玉米.png" alt="">'
+          : '<img src="./assets/img/ui/青番茄.png" alt="">')
+        : (plot.crop === 'corn'
+          ? '<img src="./assets/img/ui/玉米-透明背景.png" alt="">'
+          : '<img src="./assets/img/ui/番茄-透明背景.png" alt="">');
+    this.refs.plotActionTitle.textContent = tilling ? 'Turn your palm sideways and sweep'
+      : action === 'Harvesting' ? 'Pinch, then pull' : 'Your crop is growing';
+    this.refs.tillingHint.textContent = tilling
+      ? (complete ? 'Soil ready.' : 'Hold your palm sideways and sweep your hand back and forth horizontally.')
+      : action === 'Harvesting'
+        ? (complete ? 'Harvest complete.' : 'Bring your fingertips together, then pull your hand left or right.')
+        : 'Wait until the crop is ready to pick.';
+    this.refs.plotActionStep1.textContent = tilling ? 'Side palm' : 'Pinch';
+    this.refs.plotActionStep2.textContent = tilling ? 'Sweep back and forth' : 'Pull left or right';
+    this.refs.plotActionStep1.closest('.seed-steps').hidden = action === 'Growing';
+    this.refs.plotActionProgress.parentElement.hidden = action === 'Growing';
+    this.refs.plotActionProgress.style.width = complete ? '100%' : '0%';
   }
 
   /* ---------------------------------------------------------------- */
@@ -589,9 +661,6 @@ export class Game {
     ui.el.classList.add('is-tilling');
     ui.hoe.style.left = '50%';
     ui.hoe.style.top = '42%';
-    this.refs.tillingKicker.textContent = `Tilling · Plot ${index === 0 ? 'A' : 'B'}`;
-    if (this.refs.tillingHint) this.refs.tillingHint.textContent = '';
-    this.refs.tillingSheet.hidden = true;
     this.refs.gardenTip.parentElement.hidden = true;
     this.updateGardenTip('Hold and sweep');
   }
@@ -615,16 +684,20 @@ export class Game {
     const plot = this.state.plots[index];
     if (!plot || plot.status !== 'empty') return;
     plot.status = 'tilled';
+    document.dispatchEvent(new CustomEvent('garden:success', { detail: 'till' }));
     const ui = this.plotUI[index];
     ui.el.classList.remove('is-tilling');
-    this.refs.tillingSheet.hidden = true;
     this.refs.gardenTip.parentElement.hidden = false;
-    this.state.mode = 'idle';
-    this.state.lastActionAt = Date.now();
+    this.state.mode = 'tillComplete';
     this.burstCrumbs(ui.el);
     this.renderPlot(index, true);
     this.updateGardenTip();
     this.toast('Soil ready.', 'good');
+    this.holdPlotCompletion(() => {
+      this.state.mode = 'idle';
+      this.state.activePlot = null;
+      this.updateGardenTip();
+    }, 750);
   }
 
   cancelTilling() {
@@ -698,11 +771,10 @@ export class Game {
     this.refs.seedMenu.hidden = true;
     this.refs.seedSheet.hidden = false;
     this.refs.seedKicker.textContent = `Sowing · Plot ${index === 0 ? 'A' : 'B'} · ${CROP_ONE[crop]}`;
-    this.refs.seedHint.innerHTML = 'Curl your fingers, turn your palm down, then open. Preview: press <kbd>Space</kbd>.';
+    this.refs.seedHint.textContent = 'Curl your fingers, turn your palm down, then open.';
     this.refs.seedStep1.className = 'seed-step is-active';
     this.refs.seedStep2.className = 'seed-step';
     this.refs.seedProgress.style.width = '0%';
-    this.refs.btnSeedPlay.disabled = false;
     this.updateGardenTip('Curl, then open palm down');
   }
 
@@ -737,6 +809,7 @@ export class Game {
     if (!plot || plot.status !== 'tilled' || !crop) return;
 
     this.state.mode = 'planting';
+    document.dispatchEvent(new CustomEvent('garden:success', { detail: 'sow' }));
     plot.status = 'growing';
     plot.crop = crop;
     plot.plantedAt = Date.now();
@@ -749,10 +822,7 @@ export class Game {
 
     this.refs.seedProgress.style.width = '100%';
     this.refs.seedHint.textContent = 'Sown — waiting for the first sprout…';
-    this.refs.btnSeedPlay.disabled = true;
-    this.refs.btnCancelSeed.disabled = true;
-
-    this.later(() => {
+    this.holdPlotCompletion(() => {
       ui.el.classList.remove('is-planted');
       this.refs.seedSheet.hidden = true;
       this.refs.btnCancelSeed.disabled = false;
@@ -974,7 +1044,7 @@ export class Game {
       return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
         && this.stageOf(this.state.plots[i])?.key === 'mature';
     });
-    if (index < 0) return;
+    if (index < 0 || index !== this.state.activePlot) return;
     this.state.mode = 'picking';
     this.state.activePlot = index;
     this.state.drag = { dx: 0, dy: 0 };
@@ -992,9 +1062,8 @@ export class Game {
     if (this.state.mode !== 'picking') return;
     if (this.state.activePlot != null) this.plotUI[this.state.activePlot].el.classList.remove('is-picking');
     this.state.drag = null;
-    this.state.activePlot = null;
     this.state.mode = 'idle';
-    this.syncGestureTarget();
+    this.updateGardenTip();
   }
 
   onPickDone() {
@@ -1013,7 +1082,9 @@ export class Game {
     if (!plot || this.stageOf(plot)?.key !== 'mature') return;
 
     this.state.mode = 'harvesting';
+    document.dispatchEvent(new CustomEvent('garden:success', { detail: 'harvest' }));
     this.state.activePlot = plotIndex;
+    this.updateGardenTip();
     const crop = plot.crop;
     const ui = this.plotUI[plotIndex];
     const fruit = ui.crop.querySelector('.crop-fruit-slot');
@@ -1037,7 +1108,7 @@ export class Game {
     this.toast(`${CROP_NAME[crop]} +${total}`, 'good');
 
     // 玉米果穗逐颗淡出；最后一穗收完后整株消失并清空地块。
-    this.later(() => {
+    this.holdPlotCompletion(() => {
       if (this.state.screen !== 'overview' || this.state.plots[plotIndex] !== plot) return;
       if (fruitsLeft(plot) > 0) {
         this.state.mode = 'idle';
@@ -1059,7 +1130,6 @@ export class Game {
       this.refs.dustLayer.innerHTML = '';
       this.state.activePlot = null;
       ui.crop.classList.remove('is-harvesting');
-      this.state.lastActionAt = Date.now();
       this.renderAll(true);
       this.updateGardenTip();
     }, 850);
@@ -1153,7 +1223,6 @@ export class Game {
     this.refs.debugPanel.hidden = true;
     this.refs.gardenTip.parentElement.hidden = false;
     this.refs.btnCancelSeed.disabled = false;
-    this.refs.btnSeedPlay.disabled = false;
   }
 
   renderResult() {
@@ -1174,7 +1243,6 @@ export class Game {
     this.state.layer = 'a';
     this.state.frozen = false;
     this.closeGestureDock();
-    this.state.lastActionAt = Date.now();
     this.hideOverlays();
     this.closeupCleanup();
     this.plotUI.forEach((ui) => {
