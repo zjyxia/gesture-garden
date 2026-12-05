@@ -1,6 +1,93 @@
 *{box-sizing:border-box}body{background:#173c20}.paper-noise,.build-badge{display:none!important}
 #app .screen{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:0!important;max-height:none!important;padding:0!important;background:none!important;overflow:clip!important}
 #app .screen:not(.is-active){display:none!important}#app .screen.is-active{display:block!important}
+.live-bed {
+  isolation: isolate;
+}
+.ref-crop-window {
+  z-index: 1;
+}
+.ref-filter-defs {
+  position: absolute;
+}
+.reference-view .live-bed:not(.hero-bed),
+.reference-view .ref-crop-window,
+.reference-view .plot-label,
+.reference-view .ref-timer,
+.reference-view :is(#refPlot0, #refPlot1) {
+  margin-top: 76px;
+}
+.reference-view .ref-timer {
+  top: 736px;
+  font-size: 20px;
+  line-height: 24px;
+}
+#app .screen .seed-menu {
+  pointer-events: none;
+  background: transparent;
+  backdrop-filter: none;
+}
+#app .screen .seed-menu-card {
+  pointer-events: auto;
+}
+#app .reference-view .plot-action-sheet,
+#app .reference-view .seed-menu-card {
+  position: absolute;
+  inset: 135px 32px auto auto;
+  width: 760px;
+  max-width: none;
+  transform: none;
+  animation: none;
+}
+#app .reference-view .seed-menu-card {
+  padding: 24px 28px 20px;
+}
+#app .reference-view .seed-menu-card h3 {
+  font-size: 34px;
+  margin: 0 0 14px;
+}
+#app .reference-view .seed-option {
+  min-height: 138px;
+  padding: 12px;
+}
+#app .reference-view .seed-option-art {
+  width: 76px;
+  height: 76px;
+}
+.ref-stage.is-harvest-selected {
+  filter: url(#ref-harvest-outline);
+}
+.ref-stage.is-harvest-selected .plant-sprite {
+  filter: none;
+}
+.live-bed.is-selected::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 4px solid #ffe59a;
+  border-radius: 9px;
+  box-shadow: 0 0 18px #ffcc63, inset 0 0 10px #ffe7a099;
+  pointer-events: none;
+}
+.plot-label.is-selected { outline: 4px solid #ffdb77; outline-offset: 3px; }
+.plot-label.is-selected .ref-state { background: #5f6a24; }
+.gesture-dock:not([hidden]) {
+  /* Match the tutorial's left edge and width in the scaled 1672 × 941 view. */
+  inset: calc(50% - 334.5px * var(--reference-scale, 1)) auto auto
+    calc(50% - 810px * var(--reference-scale, 1));
+  width: calc(385px * var(--reference-scale, 1));
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: #182a22;
+}
+.gesture-dock:not([hidden]) #gestureHub {
+  width: 100%;
+  height: 100%;
+  background: #182a22;
+}
 #app .screen>:not(.reference-view):not(.sheet):not(.seed-menu){visibility:hidden;pointer-events:none}#app .screen .sheet,#app .screen .seed-menu{z-index:100}
 .reference-view{position:absolute;width:1672px;height:941px;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--reference-scale,1));transform-origin:center;background:url('../assets/source/garden.png') center/100% 100%;color:#fff5d4;font-family:Arial,sans-serif}
 .ref-control{position:absolute;display:flex;align-items:center;justify-content:center;border:3px solid #ffe7a0;background:linear-gradient(#fff9df,#ffe49b);color:#173e17;padding:10px 24px;cursor:pointer;z-index:5;border-radius:30px;font:bold 34px Arial,sans-serif;box-shadow:0 6px 0 #80672b,0 8px 15px #172c2140;transition:filter .15s,box-shadow .15s,translate .15s;touch-action:none}
@@ -23,7 +110,6 @@
 /* Separate the final instruction from the camera permission card. */
 .welcome-card .instructions li:last-child{border-bottom:0;padding-bottom:0}
 .welcome-card .privacy{top:470px;height:150px}
-#tillingSheet{display:none!important}
 /* The front face starts below its duplicate top rim; soil meets it directly. */
 .bed-soil{height:96px;clip-path:polygon(3% 0,97% 0,100% 100%,0 100%)}
 .bed-front{top:95px;height:129px}
@@ -36,3 +122,124 @@
 #refCamera::after,#refEnd::after{display:none}#refSkip::after{color:#e4d493}
 .ref-control span{position:relative;z-index:1}
 .ref-control:not(#refPlot0):not(#refPlot1):active{box-shadow:inset 0 3px 6px #5d421e35,0 2px 0 #80672b}
+
+.plot-action-sheet,
+#seedMenu {
+  --seed-cream: #fff5d4;
+  --seed-ink: #17381d;
+  --seed-gold: #f7e6ae;
+  --seed-leaf: #36562b;
+}
+
+#app .reference-view .plot-action-sheet {
+  min-height: 0;
+  padding: 22px 24px;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  z-index: 8;
+  pointer-events: none;
+  background: linear-gradient(120deg, #264e20, #123b18) !important;
+}
+
+.plot-action-sheet .sheet-art,
+.plot-action-sheet .sheet-art-circle {
+  width: 84px;
+  height: 84px;
+}
+
+.plot-action-sheet .sheet-copy {
+  min-width: 0;
+  padding: 0;
+}
+
+.plot-action-sheet .sheet-kicker {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+
+.plot-action-sheet .sheet-copy h3 {
+  font-size: 26px;
+  line-height: 1.2;
+  margin: 0 0 4px;
+}
+
+.plot-action-sheet .sheet-hint,
+.plot-action-sheet .seed-step {
+  font-size: 18px;
+  color: var(--seed-cream);
+}
+
+.plot-action-sheet .seed-step {
+  background: var(--seed-leaf);
+  border-color: #c6bc8a;
+}
+
+.plot-action-sheet .seed-step.is-active,
+#seedMenu #btnSeedConfirm {
+  color: var(--seed-ink);
+  background: var(--seed-gold);
+  border-color: var(--seed-gold);
+}
+
+.plot-action-sheet .seed-step.is-done,
+.plot-action-sheet .sheet-close,
+#seedMenu #btnSeedMenuCancel,
+#seedMenu #btnSeedConfirm:disabled {
+  color: var(--seed-cream);
+  background: var(--seed-leaf);
+  border-color: var(--seed-gold);
+}
+
+#seedMenu #btnSeedConfirm:disabled {
+  opacity: 1;
+}
+
+#seedMenu #btnSeedConfirm:hover:enabled {
+  background: var(--seed-cream);
+}
+
+.plot-action-sheet .sheet-close:hover,
+#seedMenu #btnSeedMenuCancel:hover {
+  background: #416636;
+}
+
+.plot-action-sheet .sheet-close {
+  pointer-events: auto;
+  font-size: 18px;
+}
+
+.plot-action-sheet .hold-bar {
+  height: 9px;
+}
+
+.plot-action-sheet .hold-bar i {
+  background: var(--seed-gold);
+}
+
+.plot-action-sheet button:focus-visible,
+#seedMenu .menu-actions button:focus-visible {
+  outline: 2px solid var(--seed-cream);
+  outline-offset: 3px;
+}
+
+
+.summary-card {
+  height: auto;
+}
+.summary-card > p {
+  margin: 0 0 24px;
+}
+.summary-card .summary-row {
+  margin: 0 0 18px;
+  padding-block: 16px;
+}
+#refReplay {
+  position: relative;
+  width: 100%;
+  min-height: 76px;
+  margin-top: 18px;
+  background: linear-gradient(#eac976, #d4a750);
+  color: #173e17;
+}

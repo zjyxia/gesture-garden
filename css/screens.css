@@ -4063,12 +4063,8 @@ body {
 }
 
 
-/* Keep keyboard help beside, never on top of the sowing label. */
-#btnSeedPlay { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 74px; padding: 18px 32px; white-space: nowrap; }
-#btnSeedPlay kbd { position: static; transform: none; flex: 0 0 auto; margin: 0; }
 .plot-meta .plot-state { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 24px; font-size: 15px; letter-spacing: 0.08em; white-space: nowrap; }
 @media (max-width: 600px) {
-  #btnSeedPlay { min-height: 68px; gap: 9px; padding-inline: 18px; font-size: 19px; }
   .plot-meta .plot-state { min-height: 52px; padding: 10px 28px; font-size: 16px; }
 }
 
