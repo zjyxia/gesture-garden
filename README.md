@@ -7,40 +7,23 @@
 1. 解压提交 ZIP，并在 Finder 中打开解压后的 `gesture-garden-main` 文件夹。
 2. 打开“终端”（Finder → 应用程序 → 实用工具 → 终端）。
 3. 输入 `cd `，注意 `cd` 后面有一个空格；把 `gesture-garden-main` 文件夹从 Finder 拖到终端窗口，然后按回车。终端会自动填入该文件夹路径。
-4. 输入以下命令并按回车：
+4. 输入 `python3 start_garden.py` 并按回车。它会启动本地网页服务并自动打开浏览器；保持终端窗口打开。
+5. 点击游戏里的 **Enable Camera**，并在浏览器弹窗中允许摄像头。手势识别在本机浏览器运行，视频不会录制或上传。
+6. 游戏结束后，回到终端按 `Control + C` 停止服务。
 
-   ```bash
-   python3 -m http.server 8123 --bind 127.0.0.1
-   ```
-
-5. 保持终端窗口打开。在 Safari 或 Chrome 地址栏输入完整地址：
-
-   ```text
-   http://127.0.0.1:8123/index.html
-   ```
-
-6. 点击游戏里的 **Enable Camera**，并在浏览器弹窗中允许摄像头。手势识别在本机浏览器运行，视频不会录制或上传。
-7. 游戏结束后，回到终端按 `Control + C` 停止服务。
-
-注意：地址必须以 `http://` 开头；使用 `127.0.0.1`，不要写成 `www.127.0.0.1`。如果提示端口 8123 正被占用，把命令中的 `8123` 改成 `8124`，并在浏览器地址中使用相同端口。
+如果希望手动启动，也可运行 `python3 -m http.server 8123 --bind 127.0.0.1`，然后在浏览器打开 `http://127.0.0.1:8123/index.html`。地址必须以 `http://` 开头，且不能写成 `www.127.0.0.1`。
 
 ### macOS 双击启动（可选）
 
-也可以双击 `Start Garden.command`。如果 macOS 显示“无法验证开发者”或阻止打开：在 Finder 中按住 Control 并点按该文件，选择“打开”，在确认框中再点“打开”。如果仍被阻止，进入“系统设置 → 隐私与安全性”，在安全提示旁选择“仍要打开”。启动后保持终端窗口打开。也可以始终使用上面的终端命令，无需运行这个启动文件。
+也可以双击 `Start Garden.command`。如果 macOS 显示“无法验证开发者”或阻止打开：在 Finder 中按住 Control 并点按该文件，选择“打开”，在确认框中再点“打开”。如果仍被阻止，进入“系统设置 → 隐私与安全性”，在安全提示旁选择“仍要打开”。也可以使用上面的终端启动方法，无需运行这个启动文件。
 
 ## Windows 启动
 
 1. 安装 Python 3（安装时勾选将 Python 添加到 PATH）。
-2. 双击 `Start-Garden-Edge.cmd`。它会开启本地网页服务并尝试用 Edge 打开游戏。
-3. 保持打开的命令窗口运行；结束时在窗口按 `Ctrl + C`。
+2. 双击 `Start-Garden.cmd` 或 `Start-Garden-Edge.cmd`。它们会启动本地网页服务并尝试打开游戏。
+3. 保持打开的命令窗口运行；结束时按 `Ctrl + C`。
 
-如果启动器无法工作，在项目文件夹空白处打开终端/命令提示符，运行：
-
-```text
-py -3 -m http.server 8123 --bind 127.0.0.1
-```
-
-然后用浏览器打开 `http://127.0.0.1:8123/index.html`。如果没有 `py` 命令，可使用 `python -m http.server 8123 --bind 127.0.0.1`。
+如果启动器无法工作，在项目文件夹空白处打开终端/命令提示符，运行 `py -3 -m http.server 8123 --bind 127.0.0.1`，再打开 `http://127.0.0.1:8123/index.html`。
 
 ## 游戏玩法
 
@@ -60,7 +43,6 @@ py -3 -m http.server 8123 --bind 127.0.0.1
 - `assets/`：游戏图片、音频、配置清单及 `hand_landmarker.task` 手部识别模型。
 - `vendor/tasks-vision/`：MediaPipe 浏览器运行文件和 WASM。
 - `gesture-test-hub.html`：摄像头手势识别页面。
-- `Start Garden.command`、`Start-Garden-Edge.cmd`、`start_garden_edge.py`：本地启动辅助文件。
+- `start_garden.py`、`Start-Garden.cmd`、`Start Garden.command`、`Start-Garden-Edge.cmd`、`start_garden_edge.py`：本地启动辅助文件。
 
 请保留整个文件夹结构；不要只单独移动 `index.html`。首次打开时浏览器可能询问摄像头权限，选择允许即可。
-
