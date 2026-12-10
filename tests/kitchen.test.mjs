@@ -50,3 +50,35 @@ assert.equal(run('state.maraTurns.length'),turns,'Failed API calls must not add 
 assert.equal(el('replyInput').value,'Could we talk?','Failed messages remain available for retry');
 assert.match(el('hint').textContent,/Chat connection/);
 console.log('PASS: Sunday chat sends context, saves API replies and keeps failed messages for retry without canned NPC responses.');
+// First Sunday uses the supplied doorway art and only remembers verifiable meals.
+run('state=freshState(7);sequence=null;startIntro()');
+assert.equal(el('background').src,'assets/mara-door.webp');
+assert.equal(run('sequence.kind'),'door');
+assert.equal(el('dialogueSpeaker').textContent,'Narration');
+run('advanceChat()');assert.equal(el('dialogueSpeaker').textContent,'Player');
+run('advanceChat()');assert.match(el('dialogueText').textContent,/cycling past/);
+assert.doesNotMatch(el('dialogueText').textContent,/I had last time/);
+assert.equal(run('state.doorIntroIndex'),2);
+run('startIntro()');assert.equal(run('sequence.index'),2,'Door scene resumes its saved line');
+run('state.events=[{day:6,customerId:"someone-else",recipe:"corn",outcome:"served"},{day:6,customerId:"mara",recipe:"corn",outcome:"timed_out"},{day:8,customerId:"mara",recipe:"corn",outcome:"served"}];startIntro()');
+assert.equal(run('rememberedDish()'),undefined,'No invented meal from another guest, failed order or future event');
+run('state.events.push({day:6,customerId:"mara",recipe:"corn",outcome:"served",success:true});startIntro()');
+assert.match(run('sequence.lines[2]'),/Tomato & Corn Stir-Fry I had last time/);
+assert.match(run('themeLine(0,4)'),/Tomato & Corn Stir-Fry/);
+run('state.events.push({day:6,customerId:"mara",recipe:"egg",outcome:"served",success:true})');
+assert.match(run('themeLine(0,4)'),/Tomato & Eggs/);
+assert.doesNotMatch(run('themeLine(2,2)'),/then came here/,'Do not invent when the player restaurant visit occurred');
+run('state=freshState(7);sequence=null;startIntro();advanceChat();advanceChat();advanceChat();advanceChat();advanceChat()');
+assert.equal(run('state.doorIntroSeen'),true);assert.equal(run('state.theme'),0);
+assert.equal(run('state.completed.length'),0,'Introduction facts do not prematurely complete a conversation');
+run('notesModal()');assert.doesNotMatch(el('modalContent').innerHTML,/Family|sister|26|Height/);
+run('closeModal()');
+for(const [index,day] of [[0,7],[1,21],[2,35],[3,49]]){
+ if(index){run(`state.day=${day};startChat()`);assert.equal(run('state.theme'),index,'Skipped Sundays do not skip chapters');for(let n=0;n<5;n++)run('advanceChat()');}
+ for(let n=0;n<10;n++)run('advanceChat()');
+ assert.equal(run('state.completed.length'),index+1);
+ if(index<3){run('notesModal()');assert.doesNotMatch(el('modalContent').innerHTML,/Family|older sister/);run('closeModal()');}
+}
+run('notesModal()');assert.match(el('modalContent').innerHTML,/older sister/);
+assert.match(run('friendshipLabel()'),/4 \/ 4/);
+console.log('PASS: door scene, saved line, truthful dish branches, four actual visits, skipped Sundays and spoiler-free profile.');

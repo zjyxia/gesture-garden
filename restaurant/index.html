@@ -26,7 +26,7 @@
         <div id="foods"></div>
         <div id="progressPanel" class="hidden"><strong id="progressLabel"></strong><progress id="workProgress" max="100" value="0"></progress><small>Tap Space repeatedly · Progress falls when you stop</small></div>
       </div>
-      <div id="dialogue" class="hidden"><div id="dialogueText"></div><button id="nextLine">Continue</button><form id="replyForm"><input id="replyInput" maxlength="400" placeholder="What would you like to tell Mara?" aria-label="Your reply"><button>Send</button></form></div>
+      <div id="dialogue" class="hidden"><div id="dialogueSpeaker"></div><div id="dialogueText" aria-live="polite"></div><small id="dialoguePage"></small><button id="nextLine">Continue</button><form id="replyForm"><input id="replyInput" maxlength="400" placeholder="What would you like to tell Mara?" aria-label="Your reply"><button>Send</button></form></div>
       <button id="sceneHomeButton" aria-label="Back to the start"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 14 16 5l11 9v13h-8v-8h-6v8H5Z"/></svg><span class="tooltip">Back to the start</span></button>
       <nav id="activityNav" class="hidden"></nav>
       <div id="hint" role="status"></div>

@@ -25,7 +25,7 @@ function updateHud(){
 }
 function artwork(key){
  const indoor=['meal','opening','neighbors'].includes(key),shop=key==='market';
- const background=['inheritance','letter','night','dawn'].includes(key)?'story-assets/town-map.png':shop?'market-assets/shop-background.png':indoor?'restaurant/assets/kitchen.png':'assets/source/garden.png';
+ const background=key==='door'?'restaurant/assets/mara-door.webp':['inheritance','letter','night','dawn'].includes(key)?'story-assets/town-map.png':shop?'market-assets/shop-background.png':indoor?'restaurant/assets/kitchen.png':'assets/source/garden.png';
  const people=indoor?['woman2','man','woman1'].map((name,i)=>`<img class="scene-person person-${i}" src="./restaurant/assets/${name}-idle.png" alt="" draggable="false">`).join(''):'';
  return `<div class="scene-art" aria-hidden="true"><img class="scene-background" src="./${background}" alt="">${people}${indoor?'<img class="scene-counter" src="./restaurant/assets/kitchen.png" alt="">':''}${shop?'<div class="market-keeper scene-keeper" data-pose="wave"><span></span></div>':''}</div>`;
 }
@@ -47,7 +47,7 @@ const scenes={
  home:['arrival','Back at the cottage','Your basket is home. There is still time to make today your own.'],
  rest:['arrival','A quiet evening','The light fades across the cottage. Put your feet up; tomorrow can wait.'],
  sunday:['opening','Sunday · Taking a little break','The CLOSED sign stays on the door today. There are no orders to fill—just a little time for company.'],
- company:['neighbors','Time for company','A familiar face waves from the doorway. “Not here for lunch today. Is there room for a cup of coffee?”'],
+ company:['door','A visitor on Sunday','A cyclist stops outside. You hear a gentle knock at the door.'],
  goodbye:['neighbors','Until next time','“Thanks for the company. See you next week!” The village settles into a quiet Sunday evening.'],
  closed:['meal','A good day’s work','The last plate is cleared, and the kitchen grows quiet. Your earnings and remaining ingredients are saved.']
 };
@@ -67,7 +67,7 @@ const visits={
  market:['market','Shall we visit the shop?','Buy seeds and ingredients, or sell your harvest.','Visit the shop'],
  tutorial:['meal','Ready to cook your first dinner?','Make a tomato and corn skillet. Take your time: there is no time limit.','Start cooking'],
  restaurant:['opening','Ready to open for lunch?','Check your pantry, then welcome your neighbors.','Open the kitchen'],
- social:['neighbors','Invite Mara in?','The kitchen is closed today. Share a coffee and a conversation.','Invite her in']
+ social:['door','Someone is at the door','The kitchen is closed today. There is time for coffee and a conversation.','Open the door']
 };
 function askActivity(which){return new Promise(resolve=>{
  const [art,title,line,yes]=visits[which];transitioning=true;updateHud();
@@ -167,7 +167,7 @@ function syncRestaurant(data={}){
  if(!['restaurant','tutorial','social'].includes(activity))return;
  if(data.inventory)for(const key of ['tomato','corn','egg','beef'])if(Number.isFinite(data.inventory[key]))state.inventory[key]=Math.max(0,Math.floor(data.inventory[key]));
  if(Number.isFinite(data.money)){const money=Math.max(0,Math.floor(data.money));state.journal.kitchenIncome+=Math.max(0,money-state.money);state.money=money;}
- if(data.kitchen){state.kitchen=JSON.parse(JSON.stringify(data.kitchen));state.friendship=Object.fromEntries(['events','metMara','completed','theme','line','visitedDay','replies','dialogueHistory','maraTurns','noteHistory','openingIndex'].filter(k=>data.kitchen[k]!==undefined).map(k=>[k,data.kitchen[k]]));}
+ if(data.kitchen){state.kitchen=JSON.parse(JSON.stringify(data.kitchen));state.friendship=Object.fromEntries(['events','metMara','completed','theme','line','visitedDay','replies','dialogueHistory','maraTurns','noteHistory','openingIndex','doorIntroSeen','doorIntroIndex','knownFactIds','startedThemes'].filter(k=>data.kitchen[k]!==undefined).map(k=>[k,data.kitchen[k]]));}
  save();updateHud();
 }
   const goods=[

@@ -3,7 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const STORE = new URLSearchParams(location.search).get("test") === "1" ? "gesture-garden-restaurant-test" : "gesture-garden-restaurant-v1";
 const weeklyMode = new URLSearchParams(location.search).get("weekly") === "1";
-const asset = (name) => `assets/${name}.png`;
+const asset = (name) => name === "intro" ? "assets/mara-door.webp" : `assets/${name}.png`;
 const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const customerTypes = ["woman1", "man", "woman2"];
 const positions = [
@@ -568,7 +568,7 @@ function renderScene() {
   $("workstations").classList.toggle("hidden",state.activity !== "cooking");
   $("activityNav").classList.toggle("hidden",!["chat","farm","shop"].includes(state.activity));
   $("activityNav").innerHTML=chat ? activitySwitchButton() : button("Garden","switch-farm")+button("Shop","switch-shop")+(weekday()===7 ? button("Chat with Mara","switch-chat") : "");
-  $("friendshipValue").textContent=`Friendship ${state.completed.length} / 4`;
+  $("friendshipValue").textContent=friendshipLabel();
   renderFoods();
   updateHUD();
 }
@@ -577,7 +577,7 @@ function startWeeklyRestaurant() {
   if (!weeklyReady) { weeklyStartPending=true; return; }
   const campaign=window.parent.WeeklyGame?.getState?.();
   if (!campaign) return;
-  if(state?.day===campaign.day && ["cooking","chat"].includes(state.phase)) {state.inventory={...state.inventory,...campaign.inventory};state.money=campaign.money;closeModal();renderScene();if(state.phase==="chat")resumeChat();return;}
+  if(state?.day===campaign.day && ["cooking","chat","intro"].includes(state.phase)) {state.inventory={...state.inventory,...campaign.inventory};state.money=campaign.money;closeModal();renderScene();if(state.phase==="chat")resumeChat();if(state.phase==="intro")startIntro();return;}
   state=campaign.kitchen?.day===campaign.day && campaign.kitchen.phase!=="ended" ? campaign.kitchen : freshState(campaign.day||1);
   if(campaign.friendship) Object.assign(state,campaign.friendship);
   state.inventory={tomato:0,corn:0,egg:0,beef:0,...campaign.inventory};
@@ -587,7 +587,7 @@ function startWeeklyRestaurant() {
   customerNodes.clear();
   $("customers").replaceChildren();
   document.body.classList.add("weekly-embedded");
-  if(window.parent.WeeklyGame.activity==='social') { startChat(); }
+  if(window.parent.WeeklyGame.activity==='social') { if(!state.metMara&&!state.doorIntroSeen)startIntro();else startChat(); }
   else if(state.phase==='cooking') { closeModal();renderScene(); }
   else showConfig();
 }
@@ -645,22 +645,40 @@ function renderCustomers(now) {
   for (const [id,node] of customerNodes) if (!active.has(id)) { node.remove(); customerNodes.delete(id); }
 }
 
+function lastMaraMeal() {
+ return (state.events||[]).findLast(e=>e.customerId==="mara" && e.outcome==="served" && e.success!==false && Number.isInteger(e.day) && e.day<state.day && RECIPES.some(r=>r.id===e.recipe));
+}
+function rememberedDish() {
+ return ({corn:"Tomato & Corn Stir-Fry",egg:"Tomato & Eggs",beef:"Tomato & Beef"})[lastMaraMeal()?.recipe];
+}
+function setDialogue(text) {
+ const match=text.match(/^(Mara|Player|You):\s*(.*)$/s);
+ $("dialogueSpeaker").textContent=match?(match[1]==="You"?"Player":match[1]):"Narration";
+ $("dialogueText").textContent=match?match[2]:text.replace(/^\(|\)$/g,"");
+ $("dialogue").dataset.speaker=match?match[1]:"Narration";
+ $("dialoguePage").textContent=sequence?`${sequence.index+1} / ${sequence.lines.length}`:"";
+ $("nextLine").textContent="➜";
+ $("nextLine").setAttribute("aria-label","Continue dialogue");
+}
+function themeLine(theme,index) {
+ const dish=rememberedDish();
+ if(theme===0 && index===4 && dish)return `Mara: By the way, did you grow the tomatoes in that ${dish} I had last time?`;
+ if(theme===2 && index===2 && dish)return THEMES[theme].lines[index]+` I also remember the ${dish} you made for me when I visited here.`;
+ return THEMES[theme].lines[index];
+}
 function startIntro() {
-  closeModal();
-  state.phase="intro";
-  state.activity=null;
-
-  renderScene();
-  const eaten=state.events.findLast(e=>e.customerId==="mara" && e.outcome==="served");
-  const dish=RECIPES.find(r=>r.id===eaten?.recipe)?.name;
-  playSequence([
-    "(You open the wooden door. Mara is waiting outside.)",
-    "You: Hello! We are closed today. We open on Tuesday.",
-    dish ? `Mara: Oh, you are closed? Sorry! I was thinking about that lovely ${dish}. I cycled past and popped in without checking the hours.` : "Mara: Oh, you are closed? Sorry! I was cycling past and forgot to check the hours.",
-    "You: Come in anyway. No lunch today, but the coffee is fresh.",
-    "Mara: That sounds lovely."
-  ],()=>{startChat(); $("stage").classList.add("enter-room"); setTimeout(()=>$("stage").classList.remove("enter-room"),900);});
-  save();
+ closeModal();state.phase="intro";state.activity=null;renderScene();
+ const dish=rememberedDish();
+ const lines=[
+ "(You push open the half-closed wooden door. Mara stands on the doorstep, one hand resting lightly on the doorframe.)",
+ "Player: Hello! We are closed today. We open again on Tuesday.",
+ dish?`Mara: Oh, you are closed today? Sorry... I kept thinking about that ${dish} I had last time. I was cycling past and turned in without even checking the opening hours.`:"Mara: Oh, you are closed today? Sorry... I was cycling past and turned in without even checking the opening hours.",
+ "Player: No worries. Since you are here, come in and sit for a while. The kitchen is closed, but I have just made coffee.",
+ "Mara: Then I will take you up on that."
+ ];
+ const index=Math.max(0,Math.min(lines.length-1,Number.isInteger(state.doorIntroIndex)?state.doorIntroIndex:0));
+ playSequence(lines,()=>{state.doorIntroSeen=true;state.doorIntroIndex=null;startChat();$("stage").classList.add("enter-room");setTimeout(()=>$("stage").classList.remove("enter-room"),900);},"door",index);
+ save();
 }
 function startChat() {
   closeModal();
@@ -669,9 +687,10 @@ function startChat() {
   syncMaraKnowledge();
   if(state.visitedDay!==state.day) {
     state.visitedDay=state.day;
-    const remaining=THEMES.map((_,i)=>i).filter(i=>!state.completed.includes(i) && (!wasMet || i!==0));
-    state.theme=wasMet ? (remaining[0]??null) : 0;
-    state.line=0;
+    const remaining=THEMES.map((_,i)=>i).filter(i=>!state.completed.includes(i));
+    const nextTheme=wasMet ? (remaining[0]??null) : 0;
+    state.line=nextTheme===state.theme?state.line:0;
+    state.theme=nextTheme;
     state.openingIndex=wasMet ? 0 : null;
   }
   renderScene();
@@ -699,15 +718,14 @@ function showChatLine() {
   updateChatInput();
   if (!theme || state.line>=theme.lines.length) {
     const lastTurn = state.maraTurns.at(-1);
-    $("dialogueText").textContent = lastTurn?.day === state.day
-      ? `Mara: ${lastTurn.reply}` : "What else would you like to share with Mara?";
+    setDialogue(lastTurn?.day === state.day ? `Mara: ${lastTurn.reply}` : "What else would you like to share with Mara?");
     $("nextLine").disabled=true;
   } else {
-    const line=theme.lines[state.line];
-    $("dialogueText").textContent=/^(\(|You: |Mara: )/.test(line) ? line : `Mara: ${line}`;
+    const line=themeLine(state.theme,state.line);
+    setDialogue(line);
     $("nextLine").disabled=state.line===theme.lines.length-1;
-    $("nextLine").textContent="Continue";
-    recordNote($("dialogueText").textContent, `theme-${state.day}-${state.theme}-${state.line}`);
+    $("nextLine").textContent="➜";
+    recordNote(line, `theme-${state.day}-${state.theme}-${state.line}`);
     const key=`${state.day}-${state.theme}-${state.line}`;
     if (!state.dialogueHistory.some((entry) => entry.key===key)) state.dialogueHistory.push({key,day:state.day,text:line});
   }
@@ -716,12 +734,13 @@ function advanceChat() {
   if (sequence) {
     sequence.index++;
     if(sequence.kind==="return") state.openingIndex=sequence.index;
+    if(sequence.kind==="door") state.doorIntroIndex=sequence.index;
     if (sequence.index>=sequence.lines.length) {
       const done=sequence.done;
       sequence=null;
       $("replyForm").classList.remove("hidden");
       done();
-    } else { $("dialogueText").textContent=sequence.lines[sequence.index]; recordNote(sequence.lines[sequence.index],sequence.kind ? `${sequence.kind}-${state.day}-${sequence.index}` : null); }
+    } else { setDialogue(sequence.lines[sequence.index]); recordNote(sequence.lines[sequence.index],sequence.kind ? `${sequence.kind}-${state.day}-${sequence.index}` : null); }
     save();
     return;
   }
@@ -731,7 +750,7 @@ function advanceChat() {
   state.line++;
   if (state.line>=theme.lines.length && !state.completed.includes(state.theme)) {
     state.completed.push(state.theme);
-    $("friendshipValue").textContent=`Friendship ${state.completed.length} / 4`;
+    $("friendshipValue").textContent=friendshipLabel();
   }
   showChatLine();
   save();
@@ -741,8 +760,8 @@ function playSequence(lines, done, kind=null, index=0) {
   $("dialogue").classList.remove("hidden");
   $("replyForm").classList.add("hidden");
   $("nextLine").disabled=false;
-  $("nextLine").textContent="Continue";
-  $("dialogueText").textContent=lines[index];
+  $("nextLine").textContent="➜";
+  setDialogue(lines[index]);
   recordNote(lines[index],kind ? `${kind}-${state.day}-${index}` : null);
 }
 function switchActivity(activity) {
@@ -765,6 +784,7 @@ function enterActivity(activity) {
 function activityChoice() {
   showModal("activity-choice", `<h2>Where next?</h2><div class="actions">${button("Garden","switch-farm")}${button("Shop","switch-shop")}${weekday()===7 ? button("Chat with Mara","switch-chat") : ""}${button("Back","close")}</div>`);
 }
+function friendshipLabel(){return `${state.completed.length} / 4 · ${["New acquaintance","Getting acquainted","Familiar friends","Trusted friends","Close companions"][Math.min(4,state.completed.length)]}`;}
 function syncMaraKnowledge(target=state) {
   target.knownFactIds ??= [];
   target.startedThemes ??= [];
@@ -784,10 +804,6 @@ function syncMaraKnowledge(target=state) {
   for(const fact of MARA_FACTS.filter(f=>target.knownFactIds.includes(f.id))) {
     if(!target.startedThemes.includes(fact.theme)) target.startedThemes.push(fact.theme);
   }
-  // AI disclosure completes a topic once all its core facts have actually been revealed.
-  for(const [i,ids] of [[0,["job","bike"]],[1,["river","bell"]],[2,["apprentice","firstsale"]],[3,["sister","sisterbike"]]]) {
-    if(ids.every(id=>target.knownFactIds.includes(id)) && !target.completed.includes(i)) target.completed.push(i);
-  }
   target.completed.sort((a,b)=>a-b);
 }
 function recordNote(text, key=null) {
@@ -795,7 +811,7 @@ function recordNote(text, key=null) {
   if(key && state.noteHistory.some(e=>e.key===key)) return;
   state.noteHistory.push({day:state.day,text,key});
   syncMaraKnowledge();
-  $("friendshipValue").textContent=`Friendship ${state.completed.length} / 4`;
+  $("friendshipValue").textContent=friendshipLabel();
 }
 function notesModal(tab="info") {
   state.noteHistory ??= [];
@@ -804,17 +820,17 @@ function notesModal(tab="info") {
   const field=(label,value,unlocked)=>`<p><strong>${label}</strong>　${unlocked ? escapeHTML(value) : "🔒 Not yet discovered"}</p>`;
   let body="";
   if(tab==="info") {
-    body=field("Name","Mara",state.metMara)+field("Gender","Female",state.metMara)+field("Age","26",state.metMara)+field("Height","",false);
+    body=state.metMara?field("Name","Mara",true):"<p>No introductions yet.</p>";
     for(const label of ["Work","Family","History","Hobbies","Everyday"]) {
       const facts=MARA_FACTS.filter(f=>f.field===label && state.knownFactIds.includes(f.id));
-      body+=field(label,facts.map(f=>f.text).join("; "),facts.length>0);
+      if(facts.length)body+=field(label,facts.map(f=>f.text).join("; "),true);
     }
   }
   if(tab==="progress") body=`<p>Completed: ${done.length} / 4 conversations</p>`+THEMES.map((t,i)=>{
     const started=state.startedThemes.includes(i);
     const status=done.includes(i)?"Completed":started?"In progress":"🔒 Not yet discovered";
     const facts=MARA_FACTS.filter(f=>f.theme===i && state.knownFactIds.includes(f.id));
-    return `<div class="note-entry ${started||done.includes(i)?"":"muted"}">${status} · ${escapeHTML(t.title)}${facts.length?`<p>${escapeHTML(facts.map(f=>f.text).join("; "))}</p>`:""}</div>`;
+    return started||done.includes(i)?`<details class="note-entry"><summary>${status} · ${escapeHTML(t.title)}</summary><p>${escapeHTML(facts.map(f=>f.text).join("; ")||"We have started this conversation.")}</p></details>`:`<div class="note-entry muted">🔒 ${escapeHTML(t.title)}</div>`;
   }).join("");
   if(tab==="history") {
     const entries=state.noteHistory;
@@ -822,7 +838,7 @@ function notesModal(tab="info") {
     body=days.map(day=>`<details class="archive"><summary>Sunday ${Math.ceil(day/7)}</summary>${entries.filter(e=>e.day===day).map(e=>`<p>${escapeHTML(e.text)}</p>`).join("")}</details>`).join("") || "<p>No conversations yet.</p>";
     if(state.legacyNotes) body+="<p class='muted'>Your saved conversations have been restored.</p>";
   }
-  showModal("notes",`<div class="notebook"><nav class="note-tabs">${[["info","About Mara"],["progress","Conversations"],["history","Our conversations"]].map(([id,label])=>`<button data-action="notes-${id}" class="${tab===id?'primary':''}">${label}</button>`).join("")}</nav><h2>Visits with Mara</h2>${body}<div class="actions">${button("Close notebook","close")}</div></div>`);
+  showModal("notes",`<div class="notebook"><nav class="note-tabs">${[["info","About Mara"],["progress","Conversations"],["history","Our conversations"]].map(([id,label])=>`<button data-action="notes-${id}" class="${tab===id?'primary':''}">${label}</button>`).join("")}</nav><h2>Mara's Visit Notes</h2><p>${friendshipLabel()}</p>${body}<div class="actions">${button("Close notebook","close")}</div></div>`);
 }
 function maraContext() {
   const query = $("replyInput").value.trim() || state.replies.at(-1)?.text || "";
@@ -941,7 +957,7 @@ $("replyForm").onsubmit=async (event) => {
     hint(`${reason}. Your message is saved. Check Chat connection and try again.`,12);
     return;
   }
-  $("dialogueText").textContent = `Mara: ${reply}`;
+  setDialogue(`Mara: ${reply}`);
   recordNote(`Mara: ${reply}`);
   for(const item of disclosures) {
     if(MARA_FACTS.some(f=>f.id===item.id) && typeof item.quote==="string" && item.quote.length>=4 && reply.includes(item.quote)) {
@@ -951,7 +967,7 @@ $("replyForm").onsubmit=async (event) => {
     }
   }
   syncMaraKnowledge();
-  $("friendshipValue").textContent=`Friendship ${state.completed.length} / 4`;
+  $("friendshipValue").textContent=friendshipLabel();
   save();
 };
 
@@ -1001,6 +1017,8 @@ $("plate").onclick=()=>{ selectedStation="plate"; updateWork(); $("plate").class
 $("recipeButton").onclick=()=>recipeModal();
 $("notesButton").onclick=()=>notesModal();
 $("nextLine").onclick=advanceChat;
+$("dialogue").addEventListener("click",event=>{if(event.target.closest?.("button,input,form,details"))return;if(sequence || state?.phase==="chat")advanceChat();});
+document.addEventListener("keydown",event=>{if(!["Space","Enter"].includes(event.code)||event.repeat||modalType||event.target.closest?.("button,input,textarea,form"))return;if(sequence||state?.phase==="chat"){event.preventDefault();advanceChat();}});
 $("homeButton").onclick=showHome;
 $("sceneHomeButton").onclick=showHome;
 $("todoButton").onclick=showTodos;
@@ -1036,7 +1054,7 @@ function frame(now) {
   lastFrame=now;
   if (state && (!weeklyMode || ["restaurant","social","tutorial"].includes(window.parent.WeeklyGame?.activity))) {
     if (down && !drag && now-down.time>=220) startDrag();
-    const paused=Boolean(window.parent.WeeklyGame?.transitioning) || Boolean(modalType) || document.hidden || Boolean(sequence);
+    const paused=Boolean(window.parent.WeeklyGame?.transitioning) || Boolean(modalType) || document.hidden || Boolean(sequence) || (state.activity==="chat" && !canFreeChat());
     if (!paused && ["cooking","chat","activity"].includes(state.phase)) {
       state.seconds+=dt;
       if (state.phase==="cooking") tickCooking(dt);

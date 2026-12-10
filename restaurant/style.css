@@ -171,3 +171,14 @@ button:not(.hotspot):not(.activity-icon):not(#sceneHomeButton),#recipeButton{bor
 #friendship button{white-space:nowrap}
 #friendship{width:710px}
 #chatConnectionButton{font-size:17px;padding:10px 14px;white-space:nowrap}
+/* Visual-novel dialogue: original clear artwork, speaker tab and manual paging. */
+#dialogue{left:70px;right:70px;bottom:32px;padding:28px 34px 22px;min-height:170px;border:3px solid #d5b86e;border-radius:22px;background:linear-gradient(130deg,#fff8e8f5,#f0e1bff2);box-shadow:0 8px 28px #1a271d55}
+#dialogueSpeaker{display:inline-block;position:absolute;top:-24px;left:28px;min-width:140px;padding:9px 26px;border:2px solid #e6cd8b;border-radius:12px;background:linear-gradient(#41643b,#24482e);color:#fff4d0;font:700 24px Georgia,serif;text-align:center}
+#dialogueText{font:25px/1.6 Georgia,serif;color:#30432d;min-height:90px;padding-right:100px;white-space:pre-line}
+#dialogue[data-speaker="Narration"] #dialogueText{font-style:italic}
+#dialoguePage{display:block;margin-top:10px;color:#7b704f;font:16px Georgia,serif}
+#nextLine{position:absolute;right:25px;top:50px;min-width:64px;height:58px;border-radius:50%;background:linear-gradient(#fff1bb,#d7bb70);color:#24482e;font-size:32px;border:2px solid #f5db91}
+#nextLine:disabled{opacity:.25}
+#stage.intro #background{animation:door-arrival .8s ease-out both}
+@keyframes door-arrival{from{opacity:.5;transform:scale(1.01)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#stage.intro #background{animation:none}}
