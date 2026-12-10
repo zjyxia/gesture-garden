@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {createGameAudio} from '../js/audio.mjs';
+let instances=0,plays=0,pauses=0,track;
+class Audio{paused=true;currentTime=0;constructor(src){instances++;this.src=src;track=this;}async play(){plays++;this.paused=false;}pause(){pauses++;this.paused=true;}}
+const listeners={},button={setAttribute(){}};
+const doc={hidden:false,getElementById:()=>button,addEventListener:(name,fn)=>listeners[name]=fn};
+const audio=createGameAudio({Audio},doc,{bgm:'user-supplied.wav',volume:.08});
+assert.equal(plays,1,'Attempt background music as soon as the page opens');
+await Promise.resolve();
+await audio.unlock();assert.equal(plays,1);track.currentTime=42;
+for(let i=0;i<7;i++)await audio.unlock();
+assert.equal(instances,1);assert.equal(plays,1);assert.equal(track.currentTime,42);
+audio.toggle();assert.equal(track.paused,true);
+await audio.unlock();assert.equal(plays,1,'Clicks cannot unmute the player');
+audio.toggle();await Promise.resolve();assert.equal(plays,2);assert.equal(track.currentTime,42);
+doc.hidden=true;listeners.visibilitychange();assert.equal(track.paused,true);
+doc.hidden=false;listeners.visibilitychange();await Promise.resolve();
+assert.equal(track.currentTime,42,'Returning to the page resumes the same position');
+const unavailable=createGameAudio({Audio},doc,{bgm:null});await unavailable.unlock();
+assert.equal(unavailable.ready,false);assert.equal(instances,1,'Never substitute an unapproved music track');
+let restore;
+const withEffects=createGameAudio({Audio,clearTimeout(){},setTimeout(fn){restore=fn;return 1;}},doc,{bgm:'actual-garden.wav',volume:.08,effects:{till:'till.wav'}});
+await withEffects.unlock();const bgm=track;bgm.currentTime=73;
+withEffects.effect('till');assert.equal(bgm.currentTime,73);assert.equal(bgm.volume,.035);
+const effect=track;assert.equal(effect.src,'till.wav');assert.equal(effect.currentTime,0);
+restore();assert.equal(bgm.volume,.08);assert.equal(bgm.currentTime,73);
+withEffects.effect('till');assert.equal(track,effect,'Reuse the action sound player');
+console.log('PASS: one BGM player, user activation, persistent position, mute/resume, action effects and volume ducking without restarting BGM.');
+
+let attempts=0;let retry;const blockedTrack={paused:true,async play(){attempts++;if(attempts===1)throw Error('NotAllowedError');this.paused=false;}};
+const blocked=createGameAudio({Audio:class{constructor(){return blockedTrack;}}},{hidden:false,getElementById:()=>null,addEventListener(name,fn){if(name==='pointerdown')retry=fn;}},{bgm:'original.wav',volume:.08});
+await Promise.resolve();assert.equal(attempts,1);assert.equal(blockedTrack.paused,true);
+await retry();assert.equal(attempts,2);assert.equal(blockedTrack.paused,false,'First interaction retries blocked autoplay');

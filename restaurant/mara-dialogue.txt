@@ -1,0 +1,85 @@
+Mara's four Sunday conversations can follow this progression: meeting her, learning about her daily life, understanding why she returned, and hearing about her sister. She introduces herself in the first conversation and is willing to discuss life outside work in the second. The last two gradually deepen, connecting naturally with earlier details.
+
+First Sunday | An accidental visit on a day off
+Her name is Mara, and she runs a bicycle repair shop by the old bridge. The blue bicycle with chipped paint outside is hers. She also asks what gave the player the idea to open a restaurant using vegetables they grow.
+
+Second Sunday | Life after work
+She likes evening bicycle rides and sitting by the river with bread. She fixes other people's brakes but has put off replacing her own bell for two months. Lately she turns back at the old bridge, though there is a stretch of road she likes on the other side.
+
+Third Sunday | Working in town and returning to open a shop
+She left the village at seventeen to learn bicycle repair at a shop in town. The owner later turned it into a showroom for new bicycles, so she returned and rented a small shop by the old bridge. In her first week, she earned only one puncture repair fee. The draft says she came to the player's restaurant for a hot meal that day. Any such visit or meal must be supported by the actual save.
+
+Fourth Sunday | Her sister and the blue bicycle
+The bicycle originally belonged to her older sister. They used to cycle across the old bridge together every Sunday. Before her sister moved to the city, they argued over whether she should go. They still exchange occasional messages. Mara has wanted to call her; sometimes she opens the dial screen and closes it again.
+
+First meeting at the door
+The player pushes open the half-closed wooden door. Mara stands on the doorstep, one hand resting lightly on the doorframe.
+Player: "Hello! We are closed today. We open again on Tuesday."
+Mara: "Oh, you are closed today? Sorry... I kept thinking about that Tomato & Corn Stir-Fry I had last time. I was cycling past and turned in without even checking the opening hours."
+Player: "No worries. Since you are here, come in and sit for a while. The kitchen is closed, but I have just made coffee."
+Mara: "Then I will take you up on that."
+The reference to a previous dish must follow an actual successful serving in this save. Otherwise use the version where she was simply cycling past.
+
+First conversation | Getting to know her by the window
+This follows the player explaining that the restaurant is closed on Sundays and inviting her inside for a drink.
+Mara: "I forgot to introduce myself. I am Mara. I run a bicycle repair shop by the old bridge. That blue bike outside is mine. I have ridden it for years, and it usually squeaks a little along the way."
+Player: "So next time I hear a squeak, I will know it is you?"
+Mara: "I would not count on it. It has been quiet today. Maybe it knows I came here for a meal."
+She smiles and takes a sip of coffee.
+Mara: "By the way, did you grow the tomatoes in that corn stir-fry I had last time?"
+The dish name and her comments must reflect what she actually ate. She can instead ask, "Which tires you out more, gardening or running the restaurant?"
+
+Opening after they have met
+Mara taps twice on the window and points to the seat beside it. Only after the player waves her in does she walk around to the door.
+Mara: "I had a look from outside. My usual seat is still free. Can I stay for a while?"
+Player: "Of course. Coffee as usual?"
+Mara: "Yes, as usual. I brought bread today too. I checked my pockets before leaving this time. The bread was there; I nearly forgot my keys. Here, half is yours."
+She breaks the bread in half and pushes one piece toward the player.
+
+Second conversation | A little about life outside work
+Mara taps on the window and points to last week's seat. Once seated, she mentions that her bicycle bell still has not been fixed.
+Mara: "Sometimes, when I close early, I take some bread down to the river. Yesterday I bought a rather expensive jar of jam and made a point of bringing a spoon. When I got there, I realized the bread was still at the shop."
+Mara: "What about you? When you have some free time on Sunday, where do you like to spend it?"
+
+Third conversation | Why she returned
+If the player mentions shops, work, or the old bridge, she can naturally talk about her years learning bicycle repair in town.
+Mara: "In my first week, all I earned was the fee for one puncture repair. The customer came in on Saturday evening and thanked me three times. I counted those few coins twice, then came here for a meal."
+Mara: "Do you remember when your restaurant first opened? What were you thinking after your first customer left?"
+The meal at the player's restaurant is included only when supported by actual game records.
+
+Fourth conversation | Her sister
+Looking at the blue bicycle outside, Mara connects the old bridge and cycling mentioned earlier.
+Mara: "My older sister left me that blue bike. Before she moved away, she lowered the saddle for me. We were still arguing that day. Even while she crouched down to adjust it, I was still saying things out of anger."
+Mara: "She messaged me yesterday to ask whether I had fixed the bell. I said, soon. She said, you said that last year too."
+She smiles a little and draws her cup closer.
+Mara: "I want to ask if she would come back for a ride next week. When we cross the bridge, I can show you what it is like on the other side."
+
+These four layers can progress with the conversations that actually occur. If the player skips a Sunday, they can pick up next time. Each visit lets Mara share something about herself and leave a topic for the player. Even as they grow closer, an entire afternoon can still be spent discussing a dish, a broken bicycle, or a small event in the garden.
+
+Mara's Visit Notes
+This secondary menu can be presented as "Mara's Visit Notes." Open it with the notebook control near her portrait in the window-side scene. Closing it returns to the conversation.
+
+Friendship
+Show a value and relationship stage, such as "2 / 4 · Familiar friends." The first version can add one for each Sunday theme completed for the first time. Progress is retained when a Sunday is skipped.
+
+Profile
+Brief entries record what she has actually shared. After the first conversation, examples include "Runs a bicycle repair shop by the old bridge" and "Rides a blue bicycle with chipped paint."
+
+Sunday conversations
+Arrange the four visits in order and allow unlocked entries to show summaries.
+
+Unlocked entries
+Dark title with expandable content.
+The First Coffee by the Window: Mara thinks the restaurant is open on Sunday, and the player invites her inside.
+
+Locked entries
+A pale title and a small lock, with the body omitted.
+Example: After Closing.
+
+Hidden information
+Omit the title and body until revealed.
+Examples include her sister's identity, their argument, and the bicycle's origin.
+
+The four titles are "The First Coffee by the Window," "After Closing," "Back by the Old Bridge," and "The Blue Bicycle." The last title refers only to a bicycle the player has already seen. Family information appears after Mara actually mentions her sister.
+
+After the second conversation, the player might see "2 / 4 · Familiar friends." The first two entries appear dark and the last two pale. Profile entries add that she likes taking bread to the river when she closes early and that her bell has been broken for two months. Her apprenticeship and her sister's story are added after those conversations. This lets the player see the relationship progress while leaving Mara's story for her to tell by the window.

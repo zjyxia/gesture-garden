@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4ead5">
+  <title>Little Garden · A New Beginning</title>
+  <link rel="stylesheet" href="./css/weekly.css">
+  <link rel="stylesheet" href="./css/story.css">
+  <link rel="stylesheet" href="./css/polish.css">
+  <link rel="stylesheet" href="./css/update.css">
+</head>
+<body>
+  <header class="weekly-hud">
+    <a class="wordmark" href="#home" aria-label="Grow by Hand home"><span class="wordmark-leaf">❧</span><span>Little Garden</span></a>
+    <div class="date-card"><small id="weekLabel">WEEK 1</small><strong id="dateLabel">MONDAY</strong><span id="dayLabel">DAY 1</span></div>
+    <div class="wallet"><span aria-hidden="true">✦</span><b id="moneyValue">1000</b><small>COINS</small></div>
+    <ol class="hud-week" id="hudWeek" aria-label="This week in the village"></ol>
+    <div class="inventory-strip" aria-label="Shared inventory">
+      <span title="Tomatoes">🍅 <b id="countTomato">3</b></span>
+      <span title="Corn">🌽 <b id="countCorn">3</b></span>
+      <span title="Eggs">🥚 <b id="countEgg">0</b></span>
+      <span title="Beef">🥩 <b id="countBeef">0</b></span>
+      <span title="Tomato seeds">🌱 <b id="countTomatoSeed">3</b></span>
+      <span title="Corn seeds">🌿 <b id="countCornSeed">3</b></span>
+    </div>
+    <div class="schedule-card" id="todayPlan"></div><div class="schedule-card" id="tomorrowPlan"></div><time id="gameClock">10:00</time><button class="global-music-toggle" id="globalMusic" title="Background music" type="button" aria-label="Play background music" aria-pressed="false" hidden>♫</button>
+    <button class="skip-button" id="skipDay" type="button" title="Rest until tomorrow" aria-label="Rest until tomorrow">🛏</button>
+    <button hidden id="endGame" class="end-game-button" type="button" title="End the game" aria-label="End the game">⏻</button>
+    <button id="multiRest" title="Rest for several days" aria-label="Rest for several days">🗓</button>
+    <button id="saveSlots" title="Pause" aria-label="Pause">Ⅱ</button>
+  </header>
+
+  <main class="weekly-stage">
+    <section class="calendar-view" id="calendarView" aria-labelledby="calendarTitle">
+      <div class="calendar-copy">
+        <p class="eyebrow">A LITTLE VILLAGE, A WHOLE WEEK</p>
+        <h1 id="calendarTitle">Make today your own.</h1>
+        <p class="calendar-lede" id="dayPrompt">Tend your garden, then bring what you grow to the table.</p>
+      </div>
+      <div class="week-ribbon" id="weekRibbon" aria-label="Weekly schedule"></div>
+      <div class="activity-grid" id="activityGrid"></div>
+      <div class="calendar-foot"><span class="sun-dot"></span><span id="calendarNote">Your garden, kitchen and market share one pantry and one purse.</span></div>
+    </section>
+
+    <section class="activity-view" id="activityView" hidden aria-label="Current activity">
+      <div class="activity-heading">
+        <div><p class="eyebrow" id="activityKicker">TODAY'S ACTIVITY</p><h1 id="activityTitle">Garden</h1></div>
+        <button class="return-button" id="returnHub" type="button">Calendar</button>
+      </div>
+      <div class="activity-frame-wrap">
+        <iframe id="farmFrame" title="Grow by Hand garden" allow="camera" loading="lazy"></iframe>
+        <iframe id="kitchenFrame" title="Grow by Hand kitchen" loading="lazy"></iframe>
+        <section class="market-screen" id="marketScreen" aria-label="Village market" hidden>
+          <img class="market-backdrop" src="./market-assets/shop-background.png" alt="Warm wooden village shop, pantry shelves and a shopkeeper">
+          <div class="market-keeper" data-pose="wave" aria-hidden="true"><span></span></div>
+          <div class="market-shade" aria-hidden="true"></div>
+          <div class="market-counter" id="marketCounter"></div>
+          <div class="keeper-line" id="keeperLine" role="status"></div>
+          <div class="market-toast" id="marketToast" role="status" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <div class="save-status" id="saveStatus" role="status" aria-live="polite">Progress saves on this browser.</div>
+  <section id="cinematic" class="cinematic" role="dialog" aria-modal="true" aria-label="Story scene" hidden></section>
+  <section id="endPanel" class="end-panel" role="dialog" aria-modal="true" aria-label="My village diary" hidden></section>
+  <section id="gameDialog" class="game-dialog" role="dialog" aria-modal="true" hidden></section>
+  <script src="./js/ui.js"></script>
+  <script type="module" src="./js/weekly.js"></script>
+  <script src="./js/viewport.js"></script>
+</body>
+</html>

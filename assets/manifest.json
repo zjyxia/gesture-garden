@@ -1,0 +1,1847 @@
+{
+  "schemaVersion": 1,
+  "project": "手势菜园",
+  "version": "1.4",
+  "updated": "2026-11-26",
+  "statusNote": "status=todo 表示图尚未交付，页面使用程序化占位；出图后把该项改为 ready，文件缺失或解码失败仍会自动回退占位。?assets=all 可强制尝试加载全部。",
+  "canvas": {
+    "logical": [
+      1440,
+      900
+    ],
+    "scale": 2,
+    "note": "所有尺寸为 @2x 像素；浏览器按 CSS 逻辑尺寸显示。"
+  },
+  "screens": [
+    {
+      "id": "consent",
+      "name": "授权页"
+    },
+    {
+      "id": "overview",
+      "name": "菜园总览"
+    },
+    {
+      "id": "seed",
+      "name": "播种与种子菜单"
+    },
+    {
+      "id": "closeup",
+      "name": "地块特写"
+    },
+    {
+      "id": "result",
+      "name": "结算页"
+    },
+    {
+      "id": "ui",
+      "name": "通用 UI、特效与粒子"
+    }
+  ],
+  "conventions": {
+    "camera": "正面 8–12°、地块 440×380 横长方形、作物居中。总览为近正面机位（俯角 8–12°），两块横长方形菜畦并排居中；特写同机位、更近，单块菜畦与作物居中；授权页背景复用总览机位并做景深虚化。禁止 3/4 斜视菱形地块与逐张改变透视。",
+    "light": "柔和午后阳光，主光来自画面左上，暖白 #FFE8BE；天光补光偏冷 #C7DFFF；不要出现硬闪光、镜头光斑或方向不一致的投影。",
+    "shadow": "背景、地块托盘、授权页插画与结算篮子的阴影全部烘焙进图；植株在自身 PNG 底部烘焙一层很软的接触阴影，随植株一起出现；可拖拽果实不烘焙阴影，由代码用 CSS 投影模拟，避免拖动时影子留在原地。UI 不使用烘焙阴影。",
+    "export": "背景与不透明大图 WebP q82（备选 JPG q86）；带透明通道的精灵用 PNG-24 或 WebP 无损；UI 九宫格贴图用 PNG-24。统一 sRGB，嵌入 sRGB 色彩配置。",
+    "alpha": "透明图必须直通 alpha，禁止白底、黑底或任何杂边；边缘留 2–4px 透明安全边；不要在导出时勾选“杂边/背景色”。深色与浅色背景上都不能出现白边。",
+    "naming": "assets/img/<屏幕或类别>/<key 的短横线写法>@2x.<png|webp>；文件名一旦确定不要改，manifest 以 file 字段为准。",
+    "uiSlice": "九宫格贴图在 slice 字段给出 @2x 像素的上/右/下/左切边；按钮文字由代码叠加，贴图内不要烘焙文字。",
+    "anchor": "anchor 为归一化坐标（0–1），相对于图片自身画布；rotate 为旋转中心，未写则等同于 anchor。植株统一 bottom-center，果实统一 center。",
+    "handPolicy": "画面中不得出现任何人体部位（手、手指、手臂、真实手照片、摄像头画面）。采摘动作只用场景内光效表达：fx.grab-ring（肩部抓取光环）、fx.pull-trail（向右牵引光带）、fx.break-dust（断茎碎屑）；fx.virtual-hand 已移除，手势层将来只提供坐标。"
+  },
+  "assets": [
+    {
+      "key": "icon.sprout",
+      "name": "品牌幼苗图标",
+      "screen": "ui",
+      "purpose": "左上角品牌圆标里的幼苗符号。",
+      "file": "assets/img/common/icon-sprout@2x.png",
+      "status": "ready",
+      "size": [
+        96,
+        96
+      ],
+      "logical": [
+        48,
+        48
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "index.html .brand-mark[data-art=\"sprout\"] · js/game.js injectArt()",
+      "placeholder": "art.sproutIcon()"
+    },
+    {
+      "key": "icon.tomato",
+      "name": "番茄小图标",
+      "screen": "ui",
+      "purpose": "顶部计数、图例和种子选项里的小番茄图标。",
+      "file": "assets/img/common/icon-tomato@2x.png",
+      "status": "ready",
+      "size": [
+        64,
+        64
+      ],
+      "logical": [
+        32,
+        32
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "index.html .count-ico[data-icon=\"tomato\"] · js/game.js injectArt()",
+      "placeholder": "art.tomatoIcon()"
+    },
+    {
+      "key": "icon.corn",
+      "name": "玉米小图标",
+      "screen": "ui",
+      "purpose": "顶部计数、图例和种子选项里的小玉米图标。",
+      "file": "assets/img/common/icon-corn@2x.png",
+      "status": "ready",
+      "size": [
+        64,
+        64
+      ],
+      "logical": [
+        32,
+        32
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "index.html .count-ico[data-icon=\"corn\"] · js/game.js injectArt()",
+      "placeholder": "art.cornIcon()"
+    },
+    {
+      "key": "icon.tomato.big",
+      "name": "番茄大图标",
+      "screen": "ui",
+      "purpose": "种子菜单、结算计数和收获 +1 旁边的大番茄。",
+      "file": "assets/img/common/icon-tomato-big@2x.png",
+      "status": "ready",
+      "size": [
+        176,
+        176
+      ],
+      "logical": [
+        88,
+        88
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "index.html [data-icon=\"tomato-big\"] · js/game.js spawnReward()",
+      "placeholder": "art.fruitSvg('tomato', true)"
+    },
+    {
+      "key": "icon.corn.big",
+      "name": "玉米大图标",
+      "screen": "ui",
+      "purpose": "种子菜单、结算计数和收获 +1 旁边的大玉米。",
+      "file": "assets/img/common/icon-corn-big@2x.png",
+      "status": "ready",
+      "size": [
+        160,
+        256
+      ],
+      "logical": [
+        80,
+        128
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "index.html [data-icon=\"corn-big\"] · js/game.js spawnReward()",
+      "placeholder": "art.fruitSvg('corn', true)"
+    },
+    {
+      "key": "icon.hoe",
+      "name": "锄头小图标",
+      "screen": "ui",
+      "purpose": "授权页能力列表里的松土小图标。",
+      "file": "assets/img/common/icon-hoe@2x.png",
+      "status": "ready",
+      "size": [
+        72,
+        72
+      ],
+      "logical": [
+        36,
+        36
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "index.html .feature-ico[data-art=\"hoe-mini\"] · js/game.js injectArt()",
+      "placeholder": "art.hoeSvg()"
+    },
+    {
+      "key": "icon.seed",
+      "name": "种子小图标",
+      "screen": "ui",
+      "purpose": "授权页能力列表里的播种小图标。",
+      "file": "assets/img/common/icon-seed@2x.png",
+      "status": "ready",
+      "size": [
+        64,
+        64
+      ],
+      "logical": [
+        32,
+        32
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "index.html .feature-ico[data-art=\"seed\"] · js/game.js injectArt()",
+      "placeholder": "art.seedSvg()"
+    },
+    {
+      "key": "ui.count-badge",
+      "name": "木牌计数底",
+      "screen": "ui",
+      "purpose": "左上角番茄/玉米计数的木质胶囊底，不含文字和数字。",
+      "file": "assets/img/ui/count-badge@2x.png",
+      "status": "ready",
+      "size": [
+        260,
+        96
+      ],
+      "logical": [
+        130,
+        48
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "slice": [
+        28,
+        32,
+        28,
+        32
+      ],
+      "cssVar": "--art-count-badge",
+      "code": "css/style.css .count-pill（background-image）",
+      "placeholder": "CSS 圆角描边胶囊"
+    },
+    {
+      "key": "ui.plot-tag",
+      "name": "地块木牌",
+      "screen": "ui",
+      "purpose": "“A 号地 · 番茄 / 空地”这类插在土边的小木牌底板。",
+      "file": "assets/img/ui/plot-tag@2x.png",
+      "status": "ready",
+      "size": [
+        360,
+        120
+      ],
+      "logical": [
+        180,
+        60
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "PNG-24 alpha",
+      "cssVar": "--art-plot-tag",
+      "code": "index.html .plot-meta / .plot-id / .plot-state",
+      "placeholder": "CSS 下划线状态标签"
+    },
+    {
+      "key": "ui.hint-bar",
+      "name": "底部提示条",
+      "screen": "ui",
+      "purpose": "总览底部“点击一块空地，先松土”的长条底板。",
+      "file": "assets/img/ui/hint-bar@2x.png",
+      "status": "ready",
+      "size": [
+        1600,
+        96
+      ],
+      "logical": [
+        800,
+        48
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "PNG-24 alpha",
+      "slice": [
+        24,
+        36,
+        24,
+        36
+      ],
+      "cssVar": "--art-hint-bar",
+      "code": "css/paper.css .garden-footer（background-image）",
+      "placeholder": "CSS 虚线上边线"
+    },
+    {
+      "key": "ui.btn-primary",
+      "name": "主按钮底",
+      "screen": "ui",
+      "purpose": "深色主按钮的九宫格底，不含文字。",
+      "file": "assets/img/ui/btn-primary@2x.png",
+      "status": "ready",
+      "size": [
+        320,
+        112
+      ],
+      "logical": [
+        160,
+        56
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "slice": [
+        30,
+        34,
+        30,
+        34
+      ],
+      "cssVar": "--art-btn-primary",
+      "code": "css/style.css .btn--primary（background-image）",
+      "placeholder": "CSS 深色手绘圆角"
+    },
+    {
+      "key": "ui.btn-ghost",
+      "name": "次按钮底",
+      "screen": "ui",
+      "purpose": "浅色描边按钮的九宫格底，不含文字。",
+      "file": "assets/img/ui/btn-ghost@2x.png",
+      "status": "ready",
+      "size": [
+        320,
+        112
+      ],
+      "logical": [
+        160,
+        56
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "slice": [
+        30,
+        34,
+        30,
+        34
+      ],
+      "cssVar": "--art-btn-ghost",
+      "code": "css/style.css .btn--ghost（background-image）",
+      "placeholder": "CSS 纸色手绘圆角"
+    },
+    {
+      "key": "ui.btn-end",
+      "name": "结束按钮底",
+      "screen": "ui",
+      "purpose": "右上角“结束游戏”的浅绿木质按钮底，不含文字。",
+      "file": "assets/img/ui/btn-end@2x.png",
+      "status": "ready",
+      "size": [
+        280,
+        96
+      ],
+      "logical": [
+        140,
+        48
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "slice": [
+        26,
+        30,
+        26,
+        30
+      ],
+      "cssVar": "--art-btn-end",
+      "code": "css/style.css .btn--end（background-image）",
+      "placeholder": "CSS 浅绿手绘圆角"
+    },
+    {
+      "key": "ui.btn-back",
+      "name": "返回按钮底",
+      "screen": "ui",
+      "purpose": "特写页“← 返回菜园”的小按钮底，不含文字。",
+      "file": "assets/img/ui/btn-back@2x.png",
+      "status": "ready",
+      "size": [
+        240,
+        88
+      ],
+      "logical": [
+        120,
+        44
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "slice": [
+        24,
+        28,
+        24,
+        28
+      ],
+      "cssVar": "--art-btn-back",
+      "code": "css/style.css .btn--back（background-image）",
+      "placeholder": "CSS 纸色手绘圆角"
+    },
+    {
+      "key": "ui.panel-sheet",
+      "name": "底部纸片提示卡",
+      "screen": "ui",
+      "purpose": "松土/播种时底部滑出的提示卡底，不含文字与按钮。",
+      "file": "./assets/img/ui/panel-sheet@2x.webp",
+      "status": "ready",
+      "size": [
+        1400,
+        360
+      ],
+      "logical": [
+        700,
+        180
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "slice": [
+        40,
+        48,
+        40,
+        48
+      ],
+      "cssVar": "--art-panel-sheet",
+      "code": "css/style.css .sheet（background-image）",
+      "placeholder": "CSS 纸卡 + 胶带"
+    },
+    {
+      "key": "ui.panel-seed",
+      "name": "种子选择卡",
+      "screen": "ui",
+      "purpose": "选择番茄/玉米的弹窗底板，不含文字、按钮和选项。",
+      "file": "./assets/img/ui/panel-seed@2x.webp",
+      "status": "ready",
+      "size": [
+        1100,
+        620
+      ],
+      "logical": [
+        550,
+        310
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "slice": [
+        48,
+        56,
+        48,
+        56
+      ],
+      "cssVar": "--art-panel-seed",
+      "code": "css/style.css .seed-menu-card（background-image）",
+      "placeholder": "CSS 纸卡 + 胶带"
+    },
+    {
+      "key": "ui.panel-result",
+      "name": "结算纸卡底",
+      "screen": "ui",
+      "purpose": "结算页装篮子的大纸卡底，不含篮子和文字。",
+      "file": "./assets/img/ui/panel-result@2x.webp",
+      "status": "ready",
+      "size": [
+        1100,
+        900
+      ],
+      "logical": [
+        550,
+        450
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "slice": [
+        44,
+        52,
+        44,
+        52
+      ],
+      "cssVar": "--art-panel-result",
+      "code": "css/screens.css .sketch-card--result（background-image）",
+      "placeholder": "CSS 纸卡 + 胶带"
+    },
+    {
+      "key": "ui.panel-consent",
+      "name": "授权页主卡底",
+      "screen": "ui",
+      "purpose": "授权页承载文案与插画的大圆角卡片底，不含内容；用于后续换视觉。",
+      "file": "./assets/img/ui/panel-consent@2x.webp",
+      "status": "ready",
+      "size": [
+        1400,
+        1000
+      ],
+      "logical": [
+        700,
+        500
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "slice": [
+        56,
+        64,
+        56,
+        64
+      ],
+      "cssVar": "--art-panel-consent",
+      "code": "index.html .consent-layout（预留）",
+      "placeholder": "当前为无卡纸的左右布局"
+    },
+    {
+      "key": "ui.toast",
+      "name": "提示条底",
+      "screen": "ui",
+      "purpose": "底部“还没熟 / 熟啦”短提示的底板。",
+      "file": "assets/img/ui/toast@2x.png",
+      "status": "ready",
+      "size": [
+        560,
+        96
+      ],
+      "logical": [
+        280,
+        48
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "PNG-24 alpha",
+      "slice": [
+        24,
+        32,
+        24,
+        32
+      ],
+      "cssVar": "--art-toast",
+      "code": "css/style.css .toast（background-image）",
+      "placeholder": "CSS 纸片提示"
+    },
+    {
+      "key": "ui.pick-bar",
+      "name": "采摘提示条",
+      "screen": "ui",
+      "purpose": "特写左栏“按住并向右拖动果实”的奶油色提示条底。",
+      "file": "assets/img/ui/pick-bar@2x.png",
+      "status": "ready",
+      "size": [
+        760,
+        180
+      ],
+      "logical": [
+        380,
+        90
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "PNG-24 alpha",
+      "slice": [
+        28,
+        34,
+        28,
+        34
+      ],
+      "cssVar": "--art-pick-bar",
+      "code": "css/screens.css .pick-bar（background-image）",
+      "placeholder": "CSS 虚线提示条"
+    },
+    {
+      "key": "ui.stage-badge",
+      "name": "生长阶段徽章",
+      "screen": "ui",
+      "purpose": "特写页“幼苗 / 未成熟 / 成熟”的胶囊徽章底。",
+      "file": "assets/img/ui/stage-badge@2x.png",
+      "status": "ready",
+      "size": [
+        220,
+        72
+      ],
+      "logical": [
+        110,
+        36
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "slice": [
+        20,
+        24,
+        20,
+        24
+      ],
+      "cssVar": "--art-stage-badge",
+      "code": "css/screens.css .stage-badge（background-image）",
+      "placeholder": "CSS 手绘胶囊"
+    },
+    {
+      "key": "fx.lock",
+      "name": "果实锁定框",
+      "screen": "ui",
+      "purpose": "选中果实时出现的四角取景括号，表示“已锁定”；原虚线环已并入 fx.grab-ring，本图不再画环，避免重复。",
+      "file": "assets/img/fx/lock@2x.png",
+      "status": "ready",
+      "size": [
+        240,
+        240
+      ],
+      "logical": [
+        120,
+        120
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": [
+        0.5,
+        0.5
+      ],
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "cssVar": "--art-lock",
+      "code": "css/screens.css .fruit-ring · js/game.js selectFruit()",
+      "placeholder": "CSS 红色虚线圆环"
+    },
+    {
+      "key": "fx.tether",
+      "name": "牵引线",
+      "screen": "ui",
+      "purpose": "从果实指向拉动方向的简洁细光带（无箭头），作为 fx.pull-trail 的轻量替代；正式采摘反馈以 fx.pull-trail 为准。",
+      "file": "assets/img/fx/tether@2x.png",
+      "status": "ready",
+      "size": [
+        420,
+        160
+      ],
+      "logical": [
+        210,
+        80
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "cssVar": "--art-tether",
+      "code": "index.html .hand-arrow · css/screens.css .arrow-line",
+      "placeholder": "CSS 虚线与箭头"
+    },
+    {
+      "key": "fx.grab-ring",
+      "name": "成熟果实抓取光环",
+      "screen": "ui",
+      "purpose": "成熟可采果实肩部的暖金色抓取光：半透明椭圆光环 + 细光点 + 左右锁合亮痕，表示“已捏合锁定”；原 fx.lock 的虚线环已并入此图。画面中不出现任何手部。",
+      "file": "assets/img/fx/grab-ring@2x.png",
+      "status": "ready",
+      "size": [
+        384,
+        384
+      ],
+      "logical": [
+        192,
+        192
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": [
+        0.5,
+        0.5
+      ],
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "cssVar": "--art-grab-ring",
+      "code": "css/screens.css .fruit.is-selected · js/game.js selectFruit()",
+      "placeholder": "CSS 虚线圆环"
+    },
+    {
+      "key": "fx.pull-trail",
+      "name": "向右牵引光带",
+      "screen": "ui",
+      "purpose": "从被选果实向右拉出的渐隐光带：外圈柔光 + 主体金黄 + 虚线亮芯，末端带光点与箭头，指示“向右拉”。锚点在光带左端。",
+      "file": "assets/img/fx/pull-trail@2x.png",
+      "status": "ready",
+      "size": [
+        640,
+        240
+      ],
+      "logical": [
+        320,
+        120
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "cssVar": "--art-pull-trail",
+      "code": "index.html .arrow-line · css/screens.css .arrow-line",
+      "placeholder": "CSS 虚线与箭头"
+    },
+    {
+      "key": "fx.break-dust",
+      "name": "断茎碎屑光尘",
+      "screen": "ui",
+      "purpose": "果实被拉离植株时，花萼断点的一小簇放射碎屑与飘散光尘，强调“已经摘下”。",
+      "file": "assets/img/fx/break-dust@2x.png",
+      "status": "ready",
+      "size": [
+        240,
+        240
+      ],
+      "logical": [
+        120,
+        120
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": [
+        0.5,
+        0.5
+      ],
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "cssVar": "--art-break-dust",
+      "code": "js/game.js harvest()",
+      "placeholder": "无"
+    },
+    {
+      "key": "fx.glow",
+      "name": "果实高亮光",
+      "screen": "ui",
+      "purpose": "选中或被拉动果实背后的柔光，叠在果实后面增强锁定感，与 fx.grab-ring 的肩部环配合使用。",
+      "file": "assets/img/fx/glow@2x.png",
+      "status": "ready",
+      "size": [
+        256,
+        256
+      ],
+      "logical": [
+        128,
+        128
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": [
+        0.5,
+        0.5
+      ],
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "cssVar": "--art-glow",
+      "code": "css/screens.css .fruit.is-selected .fruit-art（filter 预留）",
+      "placeholder": "CSS drop-shadow"
+    },
+    {
+      "key": "fx.burst",
+      "name": "采摘成功爆点",
+      "screen": "ui",
+      "purpose": "果实脱离瞬间的一圈小光点/星芒，与 fx.break-dust 配合强化成功反馈。",
+      "file": "assets/img/fx/burst@2x.png",
+      "status": "ready",
+      "size": [
+        320,
+        320
+      ],
+      "logical": [
+        160,
+        160
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": [
+        0.5,
+        0.5
+      ],
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "cssVar": "--art-burst",
+      "code": "js/game.js harvest() / spawnReward()（预留）",
+      "placeholder": "无，当前只有 +1 上浮"
+    },
+    {
+      "key": "fx.plus1",
+      "name": "+1 徽章",
+      "screen": "ui",
+      "purpose": "收获时上浮的 +1 金色小徽章，可与果实图标分开。",
+      "file": "assets/img/fx/plus1@2x.png",
+      "status": "ready",
+      "size": [
+        180,
+        180
+      ],
+      "logical": [
+        90,
+        90
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": [
+        0.5,
+        0.5
+      ],
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "cssVar": "--art-plus1",
+      "code": "js/game.js spawnReward() · css/screens.css .reward .plus-one",
+      "placeholder": "文字 +1"
+    },
+    {
+      "key": "particle.crumb",
+      "name": "土屑粒子",
+      "screen": "ui",
+      "purpose": "松土拖动时从地面翻起的小土块。",
+      "file": "assets/img/particles/crumb@2x.png",
+      "status": "ready",
+      "size": [
+        48,
+        48
+      ],
+      "logical": [
+        24,
+        24
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": [
+        0.5,
+        0.5
+      ],
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "cssVar": "--art-crumb",
+      "code": "js/game.js spawnCrumbs() · css/paper.css .crumb",
+      "placeholder": "CSS 圆角小土块"
+    },
+    {
+      "key": "particle.dust",
+      "name": "尘土粒子",
+      "screen": "ui",
+      "purpose": "松土和采摘时补在土屑周围的软尘土。",
+      "file": "assets/img/particles/dust@2x.png",
+      "status": "ready",
+      "size": [
+        160,
+        160
+      ],
+      "logical": [
+        80,
+        80
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": [
+        0.5,
+        0.5
+      ],
+      "shadow": "none",
+      "format": "WebP lossless alpha",
+      "cssVar": "--art-dust",
+      "code": "js/game.js spawnCrumbs() · css/paper.css .crumb（叠加层）",
+      "placeholder": "无"
+    },
+    {
+      "key": "particle.seed",
+      "name": "种子粒子",
+      "screen": "ui",
+      "purpose": "播种时从掌心落下的一颗种子。",
+      "file": "assets/img/particles/seed@2x.png",
+      "status": "ready",
+      "size": [
+        48,
+        56
+      ],
+      "logical": [
+        24,
+        28
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": [
+        0.5,
+        0.5
+      ],
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "cssVar": "--art-seed",
+      "code": "js/game.js plantSeed() · css/paper.css .seed-drop",
+      "placeholder": "CSS 种子椭圆"
+    },
+    {
+      "key": "consent.bg",
+      "name": "授权页背景",
+      "screen": "consent",
+      "purpose": "授权页背景：复用总览机位并做景深虚化。",
+      "file": "assets/img/consent/consent-bg@2x.webp",
+      "status": "ready",
+      "size": [
+        2880,
+        1800
+      ],
+      "logical": [
+        1440,
+        900
+      ],
+      "transparent": false,
+      "fit": "cover",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WebP q82",
+      "cssVar": "--art-consent-bg",
+      "code": "index.html #screenConsent（background-image 预留）",
+      "placeholder": "纸色渐变 + 手绘弧线"
+    },
+    {
+      "key": "consent.illustration",
+      "name": "授权页插画",
+      "screen": "consent",
+      "purpose": "卡片右侧的小菜园插画：幼苗、未熟/成熟番茄、玉米与抽象“张开/释放”金色光束，不出现手掌或任何人体部位。",
+      "file": "./assets/img/consent/consent-illustration@2x.webp",
+      "status": "ready",
+      "size": [
+        1120,
+        896
+      ],
+      "logical": [
+        560,
+        448
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "code": "index.html .sketch-scene[data-art=\"consent-scene\"] · js/game.js injectArt()",
+      "placeholder": "art.consentSceneSvg()"
+    },
+    {
+      "key": "bg.overview",
+      "name": "总览背景",
+      "screen": "overview",
+      "purpose": "总览固定机位背景：近正面 8–12°、低机位草地与灌木景深，不含植株、地块与 UI，供横长方形菜畦叠放。",
+      "file": "assets/img/overview/bg-overview@2x.webp",
+      "status": "ready",
+      "size": [
+        2880,
+        1800
+      ],
+      "logical": [
+        1440,
+        900
+      ],
+      "transparent": false,
+      "fit": "cover",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WebP q82",
+      "code": "index.html .panorama[data-art=\"panorama\"] · js/game.js injectArt()",
+      "placeholder": "art.panoramaSvg()"
+    },
+    {
+      "key": "plot.bed.empty",
+      "name": "地块托盘·空地",
+      "screen": "overview",
+      "purpose": "总览地块底图（空土）：正面 8–12° 的奶油陶瓷横长方形菜畦，顶面/倒角/正面墙体三层清晰，土面居中，作物位在画布中心。",
+      "file": "./assets/img/overview/plot-bed-empty@2x.webp",
+      "status": "ready",
+      "size": [
+        880,
+        760
+      ],
+      "logical": [
+        440,
+        380
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "code": "index.html .plot .plot-bg · js/game.js renderPlot()",
+      "placeholder": "art.soilSvg('empty')"
+    },
+    {
+      "key": "plot.bed.tilled",
+      "name": "地块托盘·松土",
+      "screen": "overview",
+      "purpose": "总览地块底图（松土）：同机位与同轮廓，土壤翻松、颗粒更粗，作物位仍居中。",
+      "file": "./assets/img/overview/plot-bed-tilled@2x.webp",
+      "status": "ready",
+      "size": [
+        880,
+        760
+      ],
+      "logical": [
+        440,
+        380
+      ],
+      "transparent": true,
+      "fit": "fill",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "code": "index.html .plot .plot-bg · js/game.js renderPlot()",
+      "placeholder": "art.soilSvg('tilled')"
+    },
+    {
+      "key": "crop.tomato.seedling.plant",
+      "name": "总览番茄·幼苗植株",
+      "screen": "overview",
+      "purpose": "总览地块里的番茄幼苗，不含果实，带底部接触阴影；作物与果实槽位在画布水平居中。",
+      "file": "assets/img/crops/plot-tomato-seedling@2x.png",
+      "status": "ready",
+      "size": [
+        560,
+        644
+      ],
+      "logical": [
+        280,
+        322
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "PNG-24 alpha",
+      "code": "js/game.js renderPlot() · art.plotCropSvg('tomato','seedling')",
+      "placeholder": "art.tomatoBody('seedling')"
+    },
+    {
+      "key": "crop.tomato.immature.plant",
+      "name": "总览番茄·未成熟植株",
+      "screen": "overview",
+      "purpose": "总览地块里的番茄成株，不含果实，画布与幼苗一致以保证切换不跳；作物与果实槽位在画布水平居中。",
+      "file": "assets/img/crops/plot-tomato-immature@2x.png",
+      "status": "ready",
+      "size": [
+        560,
+        644
+      ],
+      "logical": [
+        280,
+        322
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "PNG-24 alpha",
+      "code": "js/game.js renderPlot() · art.plotCropSvg('tomato','immature')",
+      "placeholder": "art.tomatoBody('immature')"
+    },
+    {
+      "key": "crop.tomato.mature.plant",
+      "name": "总览番茄·成熟植株",
+      "screen": "overview",
+      "purpose": "总览地块里的成熟番茄植株，果实另出一张叠加图；作物与果实槽位在画布水平居中。",
+      "file": "./assets/img/crops/plot-tomato-mature@2x.webp",
+      "status": "ready",
+      "size": [
+        560,
+        644
+      ],
+      "logical": [
+        280,
+        322
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "code": "js/game.js renderPlot() · art.plotCropSvg('tomato','mature')",
+      "placeholder": "art.tomatoBody('mature')"
+    },
+    {
+      "key": "crop.corn.seedling.plant",
+      "name": "总览玉米·幼苗植株",
+      "screen": "overview",
+      "purpose": "总览地块里的玉米幼苗，不含玉米棒；作物与果实槽位在画布水平居中。",
+      "file": "assets/img/crops/plot-corn-seedling@2x.png",
+      "status": "ready",
+      "size": [
+        560,
+        644
+      ],
+      "logical": [
+        280,
+        322
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "PNG-24 alpha",
+      "code": "js/game.js renderPlot() · art.plotCropSvg('corn','seedling')",
+      "placeholder": "art.cornBody('seedling')"
+    },
+    {
+      "key": "crop.corn.immature.plant",
+      "name": "总览玉米·未成熟植株",
+      "screen": "overview",
+      "purpose": "总览地块里的玉米成株，不含玉米棒，画布与幼苗一致；作物与果实槽位在画布水平居中。",
+      "file": "./assets/img/crops/plot-corn-immature@2x.webp",
+      "status": "ready",
+      "size": [
+        560,
+        644
+      ],
+      "logical": [
+        280,
+        322
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "code": "js/game.js renderPlot() · art.plotCropSvg('corn','immature')",
+      "placeholder": "art.cornBody('immature')"
+    },
+    {
+      "key": "crop.corn.mature.plant",
+      "name": "总览玉米·成熟植株",
+      "screen": "overview",
+      "purpose": "总览地块里的成熟玉米植株，玉米棒另出一张叠加图；作物与果实槽位在画布水平居中。",
+      "file": "./assets/img/crops/plot-corn-mature@2x.webp",
+      "status": "ready",
+      "size": [
+        560,
+        644
+      ],
+      "logical": [
+        280,
+        322
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "code": "js/game.js renderPlot() · art.plotCropSvg('corn','mature')",
+      "placeholder": "art.cornBody('mature')"
+    },
+    {
+      "key": "crop.tomato.immature.fruit",
+      "name": "总览番茄·未成熟果实层",
+      "screen": "overview",
+      "purpose": "叠在番茄植株上的青色小果簇，透明画布与植株完全对齐；作物与果实槽位在画布水平居中。",
+      "file": "assets/img/crops/plot-tomato-immature-fruit@2x.png",
+      "status": "ready",
+      "size": [
+        560,
+        644
+      ],
+      "logical": [
+        280,
+        322
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "js/game.js renderPlot() · .crop-fruit · art.plotCropSvg()",
+      "placeholder": "fruitCluster('tomato', false)"
+    },
+    {
+      "key": "crop.tomato.mature.fruit",
+      "name": "总览番茄·成熟果实层",
+      "screen": "overview",
+      "purpose": "叠在番茄植株上的红果簇，位置与未成熟层一致；作物与果实槽位在画布水平居中。",
+      "file": "assets/img/crops/plot-tomato-mature-fruit@2x.png",
+      "status": "ready",
+      "size": [
+        560,
+        644
+      ],
+      "logical": [
+        280,
+        322
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "js/game.js renderPlot() · .crop-fruit · art.plotCropSvg()",
+      "placeholder": "fruitCluster('tomato', true)"
+    },
+    {
+      "key": "crop.corn.immature.fruit",
+      "name": "总览玉米·未成熟果穗层",
+      "screen": "overview",
+      "purpose": "叠在玉米植株上的青玉米穗，透明画布与植株对齐；作物与果实槽位在画布水平居中。",
+      "file": "assets/img/crops/plot-corn-immature-fruit@2x.png",
+      "status": "ready",
+      "size": [
+        560,
+        644
+      ],
+      "logical": [
+        280,
+        322
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "js/game.js renderPlot() · .crop-fruit · art.plotCropSvg()",
+      "placeholder": "fruitCluster('corn', false)"
+    },
+    {
+      "key": "crop.corn.mature.fruit",
+      "name": "总览玉米·成熟果穗层",
+      "screen": "overview",
+      "purpose": "叠在玉米植株上的金黄色玉米穗，位置与未成熟层一致；作物与果实槽位在画布水平居中。",
+      "file": "assets/img/crops/plot-corn-mature-fruit@2x.png",
+      "status": "ready",
+      "size": [
+        560,
+        644
+      ],
+      "logical": [
+        280,
+        322
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "js/game.js renderPlot() · .crop-fruit · art.plotCropSvg()",
+      "placeholder": "fruitCluster('corn', true)"
+    },
+    {
+      "key": "tool.hoe",
+      "name": "锄头",
+      "screen": "overview",
+      "purpose": "松土时跟随鼠标横向移动的锄头，握把位置要适合旋转摆动。",
+      "file": "assets/img/overview/hoe@2x.png",
+      "status": "ready",
+      "size": [
+        144,
+        164
+      ],
+      "logical": [
+        72,
+        82
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": [
+        0.62,
+        0.28
+      ],
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "index.html #plotHoe0/1 · css/paper.css .hoe · js/game.js onToolMove()",
+      "placeholder": "art.hoeSvg()"
+    },
+    {
+      "key": "fx.hand-open",
+      "name": "张手释放光束",
+      "screen": "seed",
+      "purpose": "播种提示卡里的“收拢再张开”抽象光束环与向上箭头，替代原手掌剪影，画面中不出现任何人体部位。",
+      "file": "assets/img/fx/hand-open@2x.png",
+      "status": "ready",
+      "size": [
+        240,
+        220
+      ],
+      "logical": [
+        120,
+        110
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "index.html .sheet-art-circle--hand[data-art=\"hand-open\"] · js/game.js injectArt()",
+      "placeholder": "art.handOpenSvg()"
+    },
+    {
+      "key": "bg.closeup",
+      "name": "特写背景",
+      "screen": "closeup",
+      "purpose": "特写固定机位背景：近正面 8–12° 的奶油陶瓷横长方形空菜畦与虚化花园，无植株与果实，供居中作物叠放。",
+      "file": "assets/img/closeup/bg-closeup@2x.webp",
+      "status": "ready",
+      "size": [
+        2880,
+        1800
+      ],
+      "logical": [
+        1440,
+        900
+      ],
+      "transparent": false,
+      "fit": "cover",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WebP q82",
+      "code": "index.html #closeupBg · js/game.js injectArt()",
+      "placeholder": "art.closeupBgSvg()"
+    },
+    {
+      "key": "plant.tomato.seedling",
+      "name": "特写番茄·幼苗",
+      "screen": "closeup",
+      "purpose": "特写里可淡入淡出的番茄幼苗植株，不含果实，整张画布统一。",
+      "file": "./assets/img/closeup/plant-tomato-seedling@2x.webp",
+      "status": "ready",
+      "size": [
+        1080,
+        1242
+      ],
+      "logical": [
+        540,
+        621
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "code": "index.html #plantStage .plant-layer · js/game.js openCloseup()/setCloseupStage()",
+      "placeholder": "art.plantSvg('tomato','seedling')"
+    },
+    {
+      "key": "plant.tomato.immature",
+      "name": "特写番茄·未成熟",
+      "screen": "closeup",
+      "purpose": "特写里的番茄成株，不含果实，与幼苗共用画布。",
+      "file": "./assets/img/closeup/plant-tomato-immature@2x.webp",
+      "status": "ready",
+      "size": [
+        1080,
+        1242
+      ],
+      "logical": [
+        540,
+        621
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "code": "index.html #plantStage .plant-layer · js/game.js openCloseup()/setCloseupStage()",
+      "placeholder": "art.plantSvg('tomato','immature')"
+    },
+    {
+      "key": "plant.tomato.mature",
+      "name": "特写番茄·成熟",
+      "screen": "closeup",
+      "purpose": "特写里的成熟番茄植株，果实完全由独立果实图叠加，植株图不画果实。",
+      "file": "./assets/img/closeup/plant-tomato-mature@2x.webp",
+      "status": "ready",
+      "size": [
+        1080,
+        1242
+      ],
+      "logical": [
+        540,
+        621
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "code": "index.html #plantStage .plant-layer · js/game.js openCloseup()/setCloseupStage()",
+      "placeholder": "art.plantSvg('tomato','mature')"
+    },
+    {
+      "key": "plant.corn.seedling",
+      "name": "特写玉米·幼苗",
+      "screen": "closeup",
+      "purpose": "特写里的玉米幼苗，不含玉米棒。",
+      "file": "./assets/img/closeup/plant-corn-seedling@2x.webp",
+      "status": "ready",
+      "size": [
+        1080,
+        1242
+      ],
+      "logical": [
+        540,
+        621
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "code": "index.html #plantStage .plant-layer · js/game.js openCloseup()/setCloseupStage()",
+      "placeholder": "art.plantSvg('corn','seedling')"
+    },
+    {
+      "key": "plant.corn.immature",
+      "name": "特写玉米·未成熟",
+      "screen": "closeup",
+      "purpose": "特写里的玉米成株，不含玉米棒。",
+      "file": "./assets/img/closeup/plant-corn-immature@2x.webp",
+      "status": "ready",
+      "size": [
+        1080,
+        1242
+      ],
+      "logical": [
+        540,
+        621
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "code": "index.html #plantStage .plant-layer · js/game.js openCloseup()/setCloseupStage()",
+      "placeholder": "art.plantSvg('corn','immature')"
+    },
+    {
+      "key": "plant.corn.mature",
+      "name": "特写玉米·成熟",
+      "screen": "closeup",
+      "purpose": "特写里的成熟玉米植株，玉米穗由独立果实图叠加。",
+      "file": "./assets/img/closeup/plant-corn-mature@2x.webp",
+      "status": "ready",
+      "size": [
+        1080,
+        1242
+      ],
+      "logical": [
+        540,
+        621
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "code": "index.html #plantStage .plant-layer · js/game.js openCloseup()/setCloseupStage()",
+      "placeholder": "art.plantSvg('corn','mature')"
+    },
+    {
+      "key": "fruit.tomato.unripe",
+      "name": "青番茄（可点）",
+      "screen": "closeup",
+      "purpose": "特写里可点击的青番茄，点击只晃并提示“还没熟”。",
+      "file": "assets/img/fruit/tomato-unripe@2x.png",
+      "status": "ready",
+      "size": [
+        192,
+        192
+      ],
+      "logical": [
+        96,
+        96
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": [
+        0.5,
+        0.55
+      ],
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "index.html #fruitLayer button.fruit · js/game.js fruitButtonLayer()/onFruitClick()",
+      "placeholder": "art.fruitSvg('tomato', false)"
+    },
+    {
+      "key": "fruit.tomato.ripe",
+      "name": "红番茄（可拖动）",
+      "screen": "closeup",
+      "purpose": "特写里可按住向右拖动的成熟番茄，也是 +1 的果实图标来源。",
+      "file": "assets/img/fruit/tomato-ripe@2x.png",
+      "status": "ready",
+      "size": [
+        192,
+        192
+      ],
+      "logical": [
+        96,
+        96
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": [
+        0.5,
+        0.55
+      ],
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "index.html #fruitLayer button.fruit · js/game.js fruitButtonLayer()/onPinchMove()",
+      "placeholder": "art.fruitSvg('tomato', true)"
+    },
+    {
+      "key": "fruit.corn.unripe",
+      "name": "青玉米（可点）",
+      "screen": "closeup",
+      "purpose": "特写里可点击的青玉米穗，点击只晃并提示“还没熟”。",
+      "file": "assets/img/fruit/corn-unripe@2x.png",
+      "status": "ready",
+      "size": [
+        240,
+        360
+      ],
+      "logical": [
+        120,
+        180
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": [
+        0.5,
+        0.55
+      ],
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "index.html #fruitLayer button.fruit · js/game.js fruitButtonLayer()/onFruitClick()",
+      "placeholder": "art.fruitSvg('corn', false)"
+    },
+    {
+      "key": "fruit.corn.ripe",
+      "name": "金玉米（可拖动）",
+      "screen": "closeup",
+      "purpose": "特写里可按住向右拖动的成熟玉米穗，也是 +1 的果实图标来源。",
+      "file": "assets/img/fruit/corn-ripe@2x.png",
+      "status": "ready",
+      "size": [
+        240,
+        360
+      ],
+      "logical": [
+        120,
+        180
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": [
+        0.5,
+        0.55
+      ],
+      "shadow": "none",
+      "format": "PNG-24 alpha",
+      "code": "index.html #fruitLayer button.fruit · js/game.js fruitButtonLayer()/onPinchMove()",
+      "placeholder": "art.fruitSvg('corn', true)"
+    },
+    {
+      "key": "result.basket",
+      "name": "结算篮子",
+      "screen": "result",
+      "purpose": "结算页卡片里的藤篮与番茄玉米收成插画，带烘焙阴影。",
+      "file": "./assets/img/result/basket@2x.webp",
+      "status": "ready",
+      "size": [
+        1040,
+        840
+      ],
+      "logical": [
+        520,
+        420
+      ],
+      "transparent": true,
+      "fit": "contain",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotate": null,
+      "shadow": "baked",
+      "format": "WEBP q86 alpha",
+      "code": "index.html .basket-art[data-art=\"basket\"] · js/game.js injectArt()",
+      "placeholder": "art.basketSvg()"
+    }
+  ]
+}

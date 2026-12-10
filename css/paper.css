@@ -1,0 +1,1082 @@
+/* ==================================================================
+   手势菜园 · 手绘纸面视觉
+   页面层：授权页、菜园总览、地块、松土与播种弹层
+   ================================================================== */
+
+/* ================================================================
+   授权页
+   ================================================================ */
+
+.screen--consent .topbar {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 30px 54px 0;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.topbar-tag {
+  padding: 4px 13px;
+  border: 1.5px solid var(--line);
+  border-radius: 20px 16px 20px 16px / 16px 20px 16px 20px;
+  font-family: var(--font-hand);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  background: rgba(251, 248, 239, 0.6);
+}
+
+.topbar-note {
+  font-family: var(--font-latin);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: rgba(38, 37, 31, 0.72);
+}
+
+.consent-layout {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(480px, 1.02fr) minmax(400px, 0.98fr);
+  align-items: center;
+  gap: clamp(28px, 4vw, 72px);
+  width: 100%;
+  max-width: 1580px;
+  margin: 0 auto;
+  padding: 18px 64px 44px 76px;
+  flex: 1;
+}
+
+.asset-ui-panel-consent .consent-layout {
+  background-image: var(--art-panel-consent);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  border-radius: 28px 34px 28px 36px / 34px 28px 36px 28px;
+}
+
+.screen--consent {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 左下角铅笔弧线，撑住纸面 */
+.screen--consent::before {
+  content: "";
+  position: absolute;
+  left: -12%;
+  bottom: -34%;
+  width: 72%;
+  height: 58%;
+  border: 1.6px solid rgba(38, 37, 31, 0.12);
+  border-radius: 50%;
+  pointer-events: none;
+  transform: rotate(-6deg);
+}
+
+.consent-copy {
+  max-width: 600px;
+}
+
+.consent-copy .eyebrow {
+  margin-bottom: 18px;
+}
+
+.consent-copy h1 {
+  font-family: var(--font-hand);
+  font-size: clamp(48px, 5.4vw, 82px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: 0.02em;
+}
+
+.lede {
+  max-width: 520px;
+  margin: 22px 0 26px;
+  font-size: 16px;
+  line-height: 1.85;
+  color: var(--ink-soft);
+}
+
+.consent-note {
+  max-width: 470px;
+  margin-bottom: 22px;
+}
+
+.consent-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  margin-bottom: 28px;
+}
+
+.consent-features li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+  line-height: 1.45;
+}
+
+.consent-features b {
+  display: block;
+  font-family: var(--font-hand);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.feature-ico {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+}
+
+.feature-ico svg {
+  width: 100%;
+  height: 100%;
+}
+
+.consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.consent-loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  font-family: var(--font-hand);
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 2.2px solid var(--line-soft);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.consent-privacy {
+  max-width: 500px;
+  margin-top: 22px;
+  padding-left: 13px;
+  border-left: 2px solid var(--line-soft);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--ink-mute);
+}
+
+.consent-foot {
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--ink-mute);
+}
+
+.consent-foot code {
+  padding: 1px 5px;
+  background: var(--paper-3);
+  border-radius: 4px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 10.5px;
+}
+
+/* 右侧手绘稿 */
+
+.consent-drawing {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.consent-drawing .sketch-card {
+  width: min(560px, 100%);
+  aspect-ratio: 5 / 4;
+  padding: 16px;
+  transform: rotate(1.4deg);
+}
+
+.sketch-scene {
+  position: absolute;
+  inset: 18px;
+  display: grid;
+  place-items: center;
+}
+
+.sketch-scene svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sketch-tag {
+  position: absolute;
+  z-index: 3;
+  padding: 3px 11px;
+  background: var(--paper-2);
+  border: 1.4px dashed var(--line-soft);
+  border-radius: 11px 15px 10px 14px / 14px 10px 15px 11px;
+  font-family: var(--font-hand);
+  font-size: 12px;
+  color: var(--ink-soft);
+  box-shadow: var(--sun-shadow-sm);
+}
+
+.sketch-tag--a {
+  top: 13%;
+  left: 8%;
+  transform: rotate(-5deg);
+}
+
+.sketch-tag--b {
+  top: 11%;
+  right: 10%;
+  transform: rotate(4deg);
+}
+
+.sketch-tag--c {
+  bottom: 20%;
+  right: 9%;
+  transform: rotate(-3deg);
+}
+
+.sketch-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-hand);
+  font-size: 12px;
+  color: var(--ink-mute);
+}
+
+.sketch-caption i {
+  width: 26px;
+  height: 1.4px;
+  background: var(--line-soft);
+}
+
+.consent-drawing .pin-note {
+  width: min(320px, 82%);
+  align-self: flex-end;
+  margin-right: 4%;
+}
+
+/* ================================================================
+   菜园总览
+   ================================================================ */
+
+.screen--garden {
+  display: flex;
+  flex-direction: column;
+}
+
+.garden-bg,
+.result-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.panorama {
+  position: absolute;
+  inset: 0;
+}
+
+.panorama svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.paper-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(247, 243, 232, 0.9) 0%, rgba(247, 243, 232, 0.22) 24%, rgba(247, 243, 232, 0) 52%, rgba(247, 243, 232, 0.72) 100%);
+}
+
+.garden-main {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: clamp(20px, 2.6vw, 44px);
+  flex: 1;
+  width: 100%;
+  max-width: 1620px;
+  margin: 0 auto;
+  padding: 98px 44px 22px;
+  min-height: 0;
+}
+
+.garden-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.garden-intro h2 {
+  margin: 6px 0 2px;
+  font-family: var(--font-hand);
+  font-size: clamp(38px, 3.6vw, 56px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: 0.03em;
+}
+
+.intro-sub {
+  font-family: var(--font-hand);
+  font-size: 14px;
+  color: var(--ink-mute);
+  margin-bottom: 22px;
+}
+
+.intro-note {
+  width: 100%;
+  padding: 17px 19px 13px;
+}
+
+.farm-steps {
+  display: flex;
+  flex-direction: column;
+}
+
+.farm-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px dashed var(--line-soft);
+}
+
+.farm-steps li:first-child {
+  border-top: none;
+  padding-top: 2px;
+}
+
+.farm-steps b {
+  font-family: var(--font-latin);
+  font-size: 11px;
+  color: var(--ink-mute);
+  padding-top: 2px;
+}
+
+.farm-steps span {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-hand);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.farm-steps em {
+  font-style: normal;
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--ink-mute);
+  margin-top: 1px;
+}
+
+.intro-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 18px;
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}
+
+.intro-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+}
+
+.dot--tomato { background: var(--tomato); }
+.dot--corn { background: var(--corn); }
+.dot--soil { background: var(--soil); }
+
+/* 地块区 */
+
+.garden-board {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.board-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 4px 10px;
+  border-bottom: 1.6px solid var(--line-soft);
+  margin-bottom: 16px;
+}
+
+.board-title {
+  font-family: var(--font-hand);
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.board-date {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 252, 243, 0.74);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  font-family: var(--font-latin);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: #5b4b36;
+}
+
+.plots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(18px, 2.2vw, 30px);
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.plot-card {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  gap: 8px;
+  min-height: 0;
+}
+
+/* 标签行移到地块正面（贴图前墙），把地块上方整块空间让给植株；
+   padding-top 与旧标签行等高，保证地块位置和卡片高度不变。 */
+.plot-wrap {
+  position: relative;
+  padding-top: 42px;
+}
+
+.plot-meta {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 13%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  text-align: center;
+}
+
+.plot-id {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 34px;
+  font-family: var(--font-hand);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.plot-id i {
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  background: var(--paper-2);
+}
+
+.plot-state {
+  padding: 3px 11px;
+  border: 1.2px solid rgba(120, 95, 60, 0.28);
+  border-radius: 11px 9px 11px 9px / 9px 11px 9px 11px;
+  font-family: var(--font-hand);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  background: linear-gradient(180deg, #fffdf6, #f0e4cd);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--sun-shadow-sm);
+}
+
+.plot-state[data-tone="tilled"] {
+  color: var(--soil-deep);
+  border-color: rgba(168, 131, 94, 0.5);
+}
+
+.plot-state[data-tone="seedling"],
+.plot-state[data-tone="immature"] {
+  color: var(--leaf-deep);
+  border-color: rgba(95, 127, 75, 0.45);
+}
+
+.plot-state[data-tone="mature"] {
+  color: var(--tomato);
+  border-color: rgba(217, 84, 58, 0.45);
+  background: linear-gradient(180deg, #fff7f2, #f7e2d7);
+}
+
+.plot-timer {
+  padding: 0 4px;
+  font-size: 12px;
+  color: #4a4234;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72), 0 0 6px rgba(255, 255, 255, 0.5);
+}
+
+/* 地块本体 */
+
+.plot {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 440 / 380;
+  min-height: 0;
+  padding: 0;
+  border: 1.9px solid var(--ink);
+  border-radius: 18px 26px 17px 28px / 26px 17px 28px 18px;
+  background: rgba(251, 248, 239, 0.68);
+  box-shadow: var(--sun-shadow);
+  overflow: visible;
+  text-align: left;
+  transition: background 0.3s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  isolation: isolate;
+}
+
+.plot::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed rgba(38, 37, 31, 0.16);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.plot:hover {
+  background: rgba(255, 252, 243, 0.9);
+  transform: translateY(-2px);
+  box-shadow: 5px 9px 0 rgba(122, 84, 42, 0.2);
+}
+
+.plot.is-tilling {
+  background: rgba(255, 252, 243, 0.95);
+  cursor: grabbing;
+}
+
+.plot.is-tilling .plot-tip {
+  opacity: 0;
+}
+
+/* 松土提示条会压住地块底部标签，直接隐去，避免字叠字 */
+.plot-wrap:has(.plot.is-tilling) .plot-meta,
+.plot-wrap:has(.plot.is-tilling) .plot-timer {
+  opacity: 0;
+}
+
+.soil {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 8%;
+  height: 58%;
+  z-index: 1;
+}
+
+.soil-layer {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.4s ease;
+}
+
+.soil-layer svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.soil-layer--tilled {
+  opacity: 0;
+}
+
+.plot.is-tilled .soil-layer--empty,
+.plot.is-growing .soil-layer--empty {
+  opacity: 0;
+}
+
+.plot.is-tilled .soil-layer--tilled,
+.plot.is-growing .soil-layer--tilled {
+  opacity: 1;
+}
+
+/* 脚点对齐床体土面顶面几何中心：
+   床体贴图 880×760 中深色土面为 y 15.26%–60.00%，几何中心 y≈37.63%、x=50%，
+   素材脚点在画布底边中心，故用 bottom 62.4% 把落脚点抬到土面中心。
+   高度按各阶段贴图 alpha 顶部反推（Blender 3D 版：幼苗 41–42%、未熟 22–23%、成熟 3%），
+   幼苗放大占满、成熟回落到距标题栏 15px 以上，均不裁切。 */
+.crop {
+  position: absolute;
+  left: 50%;
+  right: auto;
+  bottom: 62.4%;
+  width: auto;
+  height: 144%;
+  margin: 0;
+  aspect-ratio: 400 / 460;
+  z-index: 2;
+  display: block;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.plot[data-crop="corn"] .crop {
+  height: 145%;
+}
+
+.plot[data-crop="tomato"][data-stage="immature"] .crop {
+  height: 113%;
+}
+
+.plot[data-crop="corn"][data-stage="immature"] .crop {
+  height: 112%;
+}
+
+.plot[data-crop="tomato"][data-stage="mature"] .crop {
+  height: 95%;
+}
+
+.plot[data-crop="corn"][data-stage="mature"] .crop {
+  height: 123%;
+}
+
+.crop-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.plot.is-stage-change .crop {
+  animation: stage-pop 0.85s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+@keyframes stage-pop {
+  0% { transform: translateX(-50%) scale(0.92); opacity: 0.2; }
+  55% { transform: translateX(-50%) scale(1.03); opacity: 1; }
+  100% { transform: translateX(-50%) scale(1); }
+}
+
+.hoe {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  z-index: 20;
+  width: 62px;
+  height: 71px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-6deg);
+  transition: opacity 0.15s ease;
+  filter: var(--sun-drop-sm);
+  will-change: left, top;
+}
+
+.hoe svg {
+  width: 100%;
+  height: 100%;
+}
+
+.plot.is-tilling .hoe {
+  opacity: 1;
+}
+
+.plot-tip {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 6;
+  padding: 5px 14px;
+  border: 1.2px solid rgba(120, 95, 60, 0.3);
+  border-radius: 14px 11px 14px 11px / 11px 14px 11px 14px;
+  background: linear-gradient(180deg, #fffdf6, #f1e6d1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--sun-shadow-sm);
+  font-family: var(--font-hand);
+  font-size: 12px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(-1.2deg);
+  transition: opacity 0.2s ease;
+}
+
+.plot.is-growing .plot-tip {
+  display: none;
+}
+
+/* 生长进度：贴在 A/B 号标签行右侧的小刻度，不压作物 */
+.plot-progress {
+  flex: 0 0 auto;
+  margin-left: 4px;
+  width: 64px;
+  height: 8px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(63, 43, 25, 0.3);
+  box-shadow: inset 0 1px 2px rgba(42, 28, 14, 0.42), 0 1px 0 rgba(255, 255, 255, 0.5);
+  overflow: hidden;
+}
+
+.plot-progress i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #a9c682, #7ea45c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: width 0.4s linear;
+}
+
+/* 成熟后倒计时条已无意义，交给状态标签表达 */
+.plot-state[data-tone="mature"] + .plot-progress {
+  display: none;
+}
+
+/* 土屑与种子 */
+
+.crumb {
+  position: absolute;
+  z-index: 8;
+  width: 9px;
+  height: 7px;
+  border: 1px solid var(--ink);
+  border-radius: 45% 55% 50% 50%;
+  background: var(--soil);
+  opacity: 0;
+  pointer-events: none;
+  animation: crumb-fly 1.15s cubic-bezier(0.16, 0.8, 0.4, 1) forwards;
+}
+
+@keyframes crumb-fly {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(0.6); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(1); }
+}
+
+.asset-particle-crumb .crumb {
+  border-color: transparent;
+  background-color: transparent;
+  background-image: var(--art-crumb);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+.asset-particle-dust .crumb::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  background-image: var(--art-dust);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.seed-drop {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  z-index: 7;
+  width: 11px;
+  height: 15px;
+  margin-left: -5px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50% 50% 46% 54%;
+  background: var(--soil-deep);
+  animation: seed-fall 0.85s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+
+@keyframes seed-fall {
+  0% { opacity: 0; transform: translateY(-26px) rotate(-14deg); }
+  20% { opacity: 1; }
+  80% { opacity: 1; transform: translateY(150%) rotate(16deg); }
+  100% { opacity: 0; transform: translateY(170%) rotate(20deg) scale(0.7); }
+}
+
+.asset-particle-seed .seed-drop {
+  border-color: transparent;
+  background-color: transparent;
+  background-image: var(--art-seed);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* 总览底部提示 */
+
+.garden-footer {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 18px auto 0;
+  padding: 10px 18px;
+  border: 1.4px solid rgba(168, 131, 50, 0.26);
+  border-radius: 14px 18px 13px 19px / 18px 13px 19px 14px;
+  background-color: rgba(251, 248, 239, 0.72);
+  background-image: var(--art-hint-bar, none);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: var(--sun-shadow-sm);
+  font-size: 13px;
+  color: #3f392c;
+}
+
+.garden-footer p {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-family: var(--font-hand);
+  letter-spacing: 0.02em;
+}
+
+.footer-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--leaf-deep);
+  box-shadow: 0 0 0 3px rgba(95, 127, 75, 0.14);
+  animation: chip-blink 2.4s ease-in-out infinite;
+}
+
+.footer-key {
+  flex: 0 0 auto;
+  margin-right: 2px;
+  font-family: var(--font-latin);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: #5a4a33;
+  padding: 3px 9px;
+  border: 1.2px solid rgba(120, 95, 60, 0.28);
+  border-radius: 10px;
+  background: rgba(255, 252, 244, 0.82);
+  box-shadow: var(--sun-shadow-sm);
+  white-space: nowrap;
+}
+
+/* ================================================================
+   总览中的弹层位置
+   ================================================================ */
+
+.sheet--till {
+  bottom: 30px;
+}
+
+.sheet--seed {
+  width: min(720px, calc(100vw - 96px));
+}
+
+/* ==================================================================
+   地块预渲染底图与植株/果实分层
+   ================================================================== */
+
+.plot-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.plot-bg img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.plot.has-art {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.plot.has-art:hover {
+  box-shadow: none;
+}
+
+.plot.has-art::after {
+  display: none;
+}
+
+.plot.has-art .soil {
+  display: none;
+}
+
+.plot.has-art .plot-tip {
+  background: linear-gradient(180deg, #fffdf6, #f1e6d1);
+}
+
+.crop-plant,
+.crop-fruit {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.crop-plant img,
+.crop-fruit img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.crop-fruit {
+  pointer-events: none;
+}
+
+/* 总览果实逐颗渲染：每颗按槽位百分比独立定位 */
+.crop-fruit-slot {
+  position: absolute;
+  display: block;
+  transform: rotate(var(--rot));
+  transform-origin: 50% 55%;
+}
+
+.crop-fruit-slot img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+/* 成熟果实放大：以果实簇质心为原点放大，仍挂在枝条原位 */
+.plot[data-stage="mature"][data-crop="tomato"] .crop-fruit {
+  transform: scale(1.15);
+  transform-origin: 50% 72.8%;
+}
+
+.plot[data-stage="mature"][data-crop="corn"] .crop-fruit {
+  transform: scale(1.15);
+  transform-origin: 50% 66.4%;
+}
+
+/* ==================================================================
+   素材就位：贴图本体承担厚度与落影，CSS 只保留排版与状态
+   ================================================================== */
+
+.asset-ui-plot-tag .plot-meta {
+  border: none;
+  box-shadow: none;
+  padding: 0 4px;
+  background-image: none;
+}
+
+.asset-ui-plot-tag .plot-id {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 20px;
+  background-image: var(--art-plot-tag);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* 总览背景图自带标题字样，避免与 HTML 小标重复 */
+.asset-bg-overview .garden-intro .kicker {
+  display: none;
+}
+
+.asset-ui-hint-bar .garden-footer {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  padding: 12px 22px 12px 20px;
+}
+
+/* 便签纸同样交给面板素材，避免整页只剩它一块纯白扁平纸 */
+.asset-ui-panel-sheet .note-card {
+  padding: 20px 24px 28px;
+  border-color: transparent;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  border-image: var(--art-panel-sheet) 40 48 40 48 fill / 12px 14px / 0 stretch;
+}
+
+.asset-ui-panel-result .result-card {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  border-image: var(--art-panel-result) 44 52 44 52 fill / 14px 16px / 0 stretch;
+}
+
+
+/* Corn grows as a naturally staggered trio in each raised bed. */
+.crop-plant-instance {
+  position: absolute;
+  bottom: 0;
+  display: block;
+  aspect-ratio: 400 / 460;
+}
+.crop-plant-instance > .asset-img,
+.crop-plant-instance > svg {
+  width: 100%; height: 100%; display: block;
+  object-fit: contain; object-position: center bottom;
+}
+.crop-plant-instance--left { left: -5%; z-index: 1; width: 70%; height: 88%; }
+.crop-plant-instance--center { left: 14%; z-index: 3; width: 72%; height: 100%; }
+.crop-plant-instance--right { right: -4%; z-index: 2; width: 68%; height: 91%; }
+.crop-fruit-slot { transition: opacity 560ms ease, transform 560ms ease; }
+.crop-fruit-slot.is-harvesting {
+  opacity: 0; transform: rotate(var(--rot)) translateY(8px) scale(0.8);
+}

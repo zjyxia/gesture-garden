@@ -1,0 +1,7 @@
+Little Garden · Integrated local garden
+Garden source: user-provided AIE-final/gesture-garden-main
+Story: manual chapters and activity confirmations
+Music: original supplied garden BGM, one continuous outer player
+Audio: till/sow/harvest exactly copied from supplied project
+Images: all 10 source PNGs validated
+Browser/camera verification: pending

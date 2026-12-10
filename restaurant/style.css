@@ -1,0 +1,189 @@
+:root { color-scheme: light; --ink:#583419; --paper:#fff3d9; --gold:#d6a251; --green:#607549; }
+* { box-sizing:border-box; }
+body { margin:0; background:#21160e; color:var(--ink); font-family:"Microsoft YaHei","Segoe UI",sans-serif; }
+button,input,select { font:inherit; }
+button { cursor:pointer; color:var(--ink); border:1px solid #ad7c47; border-radius:10px; background:linear-gradient(#fff7e5,#efd4a4); padding:10px 18px; }
+button:hover { filter:brightness(1.06); }
+button:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid #f4bc57; outline-offset:4px; }
+button:disabled { opacity:.45; cursor:default; }
+.hidden { display:none!important; }
+#viewport { position:relative; margin:auto; overflow:hidden; }
+#stage { position:absolute; width:1671px; height:941px; transform-origin:top left; overflow:hidden; user-select:none; touch-action:none; }
+.scene { position:absolute; inset:0; width:1671px; height:941px; pointer-events:none; }
+#counter { clip-path:inset(55.55% 0 0); z-index:3; }
+#customers { position:absolute; inset:0; z-index:2; overflow:hidden; }
+.customer { position:absolute; width:650px; height:975px; transition:left .85s ease,top .85s ease,width .85s ease,height .85s ease,opacity .7s; pointer-events:none; }
+.customer img { width:100%; position:absolute; inset:0; }
+.customer .eyes { opacity:0; }
+.customer.blink .eyes { opacity:1; }
+.customer.walking .body,.customer.walking .eyes { animation:walk .26s ease-in-out infinite alternate; }
+@keyframes walk { to { transform:translateY(-4px); } }
+.customer.leaving { opacity:0; }
+#mara,#maraBlink { z-index:4; }
+#maraBlink { clip-path:inset(16% 39% 76% 49%); }
+#order { position:absolute; z-index:8; left:20px; top:26px; width:426px; height:118px; padding:18px 20px 25px 115px; }
+#orderImage { position:absolute; left:15px; top:14px; width:92px; height:68px; object-fit:contain; }
+#orderName { display:block; font-size:25px; font-family:Georgia,"Microsoft YaHei",serif; }
+#remaining { display:block; margin-top:6px; font-size:22px; }
+#orderTrack { position:absolute; left:115px; right:12px; bottom:18px; height:16px; border-radius:10px; overflow:hidden; }
+#orderTrack i { display:block; height:100%; background:linear-gradient(90deg,#eca03a,#e6bf65); transition:width .1s linear; }
+.hotspot { position:absolute; z-index:7; border:0; padding:0; background:transparent; border-radius:20px; }
+.hotspot:hover { box-shadow:inset 0 0 0 3px #ffd891a0; }
+#recipeButton { left:460px; top:35px; width:93px; height:91px; }
+#topControls { position:absolute; z-index:10; top:27px; right:18px; display:flex; gap:14px; align-items:center; background:#efd7b0; border-radius:35px; }
+#topControls button { width:76px; height:70px; font-size:34px; border:3px solid #795126; box-shadow:0 2px 6px #58341965; }
+#clock { display:flex; align-items:center; justify-content:center; width:240px; height:70px; border-radius:35px; background:linear-gradient(#fff8e8,#eed2a0); border:3px solid #795126; font-size:27px; font-weight:600; }
+#friendship { position:absolute; z-index:9; left:22px; top:24px; width:420px; height:105px; border:3px solid #956334; border-radius:55px 15px 15px 55px; background:var(--paper); display:flex; align-items:center; padding:20px; gap:20px; font-size:25px; }
+#friendshipValue { font-size:20px; }
+#friendship button { font-size:18px; padding:10px; }
+#workstations { position:absolute; inset:0; z-index:5; pointer-events:none; }
+#workstations > * { pointer-events:auto; }
+#board { left:35px; top:748px; width:334px; height:120px; }
+#plate { left:529px; top:716px; width:190px; height:137px; border-radius:50%; }
+#pan { left:880px; top:635px; width:254px; height:124px; border-radius:50%; }
+.station.selected { box-shadow:0 0 0 4px #ffdc82,0 0 25px #ffc355; }
+#trash { position:absolute; left:1310px; top:755px; width:260px; height:101px; z-index:8; perspective:500px; }
+.bin-hole { position:absolute; inset:7px; background:#24160f; border-radius:10px; opacity:0; box-shadow:inset 0 10px 20px #000; }
+.bin-lid { position:absolute; inset:0; border:6px solid #70533b; border-radius:8px; background:linear-gradient(10deg,#bd772c,#da9845 48%,#bc7328); color:#60390f; text-align:center; font-size:47px; line-height:83px; transform-origin:top; opacity:0; transition:transform .18s; }
+#trash.over { filter:drop-shadow(0 0 10px #ffc96e); }
+#trash.over .bin-hole,#trash.over .bin-lid { opacity:1; }
+#trash.over .bin-lid { transform:rotateX(68deg); }
+#trash span { display:none; position:absolute; top:-46px; left:55px; border-radius:9px; background:var(--paper); padding:8px 15px; font-size:21px; white-space:nowrap; }
+#trash.over span { display:block; }
+#foods { position:absolute; inset:0; pointer-events:none; z-index:9; }
+.food { position:absolute; pointer-events:auto; cursor:grab; touch-action:none; border-radius:15px; }
+.food img { position:absolute; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+.food .part { width:65%; }
+.food .part:nth-child(2) { left:35%; }
+.food .part:nth-child(3) { left:18%; top:-12%; }
+.food.dragging { z-index:30; cursor:grabbing; filter:drop-shadow(0 15px 9px #3c200860); }
+.food.plated:before { content:""; position:absolute; inset:25% -5% 0; border:8px solid #ead3a8; border-radius:50%; background:#fff3d5; box-shadow:0 4px 3px #6a401f; }
+.food.discarding { transition:transform .3s,opacity .3s; transform:scale(.05); opacity:0; }
+.food.dark img { filter:brightness(.3) saturate(.35); }
+#progressPanel { position:absolute; left:580px; top:555px; width:300px; padding:16px 20px; border:2px solid #b98b50; border-radius:15px; background:#fff4dbf5; box-shadow:0 8px 25px #4a2c2430; text-align:center; font-size:22px; z-index:12; }
+progress { display:block; width:100%; height:18px; margin:12px 0; accent-color:var(--green); }
+small { font-size:16px; color:#816749; }
+#hint { position:absolute; z-index:15; left:390px; right:390px; bottom:14px; text-align:center; font-size:20px; padding:8px 16px; background:#fff2dbe8; border-radius:10px; pointer-events:none; }
+#hint:empty { display:none; }
+#dialogue { position:absolute; left:24px; right:24px; bottom:18px; z-index:10; border:2px solid #e7c89a; border-radius:20px; background:#fff1dceF; padding:18px 24px; min-height:145px; }
+#dialogueText { font-size:24px; line-height:1.55; padding-right:130px; min-height:65px; }
+#stage.chat-scene #hint { bottom:206px; }
+#nextLine { position:absolute; right:24px; top:20px; font-size:21px; }
+#replyForm { display:flex; gap:10px; margin:8px 0; }
+#replyInput { flex:1; border:1px solid #c5a16d; background:#fffaf0; border-radius:10px; padding:10px 15px; font-size:20px; }
+#activityNav { position:absolute; left:25px; top:155px; display:flex; gap:8px; z-index:10; }
+#activityNav button { font-size:20px; }
+#stage.chat-scene #activityNav { left:1278px; top:115px; }
+#stage.chat-scene #activityNav button { width:174px; height:53px; border:2px solid #956334; border-radius:14px; }
+#modal { position:absolute; inset:0; z-index:50; background:#1e130a65; display:flex; align-items:center; justify-content:center; }
+#modalCard { width:790px; max-height:855px; overflow:auto; background:linear-gradient(120deg,#fff8e9,#f6e6c5); border:3px solid #ae7c45; border-radius:22px; padding:30px 38px; box-shadow:0 25px 80px #21140880; font-size:21px; }
+#modalCard h1 { font-family:Georgia,"Microsoft YaHei",serif; font-size:38px; margin:0 0 14px; }
+#modalCard h2 { font-size:30px; margin:0 0 18px; }
+#modalCard p { line-height:1.65; margin:12px 0; }
+.actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:20px; }
+.primary { color:white; background:var(--green); border-color:#49613a; }
+.muted { color:#836d50; font-size:18px; }
+.field { display:flex; justify-content:space-between; gap:20px; align-items:center; margin:12px 0; font-size:19px; }
+.field input,.field select { width:210px; padding:9px; border:1px solid #b5966a; border-radius:6px; background:#fffaf2; }
+.ingredients { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:20px 0; }
+.ingredient { padding:10px; border:2px solid #d8bf95; border-radius:15px; text-align:center; cursor:pointer; background:#fff8eb; }
+.ingredient:has(input:checked) { border-color:var(--green); background:#e9eedc; }
+.ingredient img { width:120px; height:100px; object-fit:contain; display:block; }
+.ingredient span { display:block; font-size:17px; margin-top:6px; }
+.recipe-photo { width:270px; height:130px; object-fit:contain; float:right; margin-left:15px; }
+.steps { padding-left:30px; line-height:1.55; }
+.steps li { margin:9px 0; }
+.note-entry { border-top:1px solid #dac4a0; padding:12px 0; }
+.note-entry p { font-size:18px; }
+.todo-list { font-size:19px; line-height:1.6; }
+.todo-list li { margin:8px 0; }
+#stage.intro #background { animation:introReveal 3s ease-out; }
+@keyframes introReveal { from { opacity:.1; transform:scale(1.025); } to { opacity:1; transform:scale(1); } }
+footer { min-height:46px; padding:6px 20px; display:flex; align-items:center; justify-content:center; gap:20px; color:#ebd1a9; font-size:13px; }
+footer button { font-size:13px; padding:5px 12px; background:transparent; color:#ebd1a9; border-color:#6f5237; }
+@media(max-width:700px) { footer { gap:8px; flex-wrap:wrap; } }
+
+
+/* Paths trace the cookware in the current background, never its rectangular hit area. */
+.station.selected,.hotspot:hover {box-shadow:none;}
+.utensil-outline {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;opacity:0;}
+.utensil-outline path {fill:none;stroke:#ffcf70;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 0 3px #ffce70);}
+.station.selected .utensil-outline {opacity:1;}
+#pan {width:325px;}
+#maraBlink {clip-path:none;transform:none;mask-image:radial-gradient(ellipse 34px 25px at 880px 198px,#000 70%,transparent 100%),radial-gradient(ellipse 34px 24px at 961px 179px,#000 70%,transparent 100%);}
+.trash-open {position:absolute;width:358px;height:191px;left:-48px;top:-60px;opacity:0;pointer-events:none;transition:opacity .12s;}
+#trash.over .trash-open {opacity:1;}
+#trash span {top:-55px;}
+button,#order,#clock,#friendship,#progressPanel,#dialogue,#modalCard {background-color:#fbf2df;background-image:none;border:1px solid #62462f;box-shadow:inset 0 0 0 3px #fbf2df,inset 0 0 0 4px #d7bd91,0 3px 7px #35211325;}
+.hotspot.station {background:none;border:0;box-shadow:none;}
+#order {border-radius:16px;}
+#recipeButton {background:#fbf2df;border:1px solid #62462f;font-size:24px;border-radius:14px;}
+#topControls {background:none;}
+#topControls button {border:1px solid #62462f;}
+#clock {border-width:1px;}
+#clock:before {content:'◷';margin-right:12px;}
+#orderTrack {background:#e3d4b8;border:1px solid #bba17b;}
+#orderTrack i,.primary {background:#c59a54;color:#412c1d;}
+progress {accent-color:#c59a54;}
+#modalCard {position:relative;overflow:visible;border-radius:18px;box-shadow:inset 0 0 0 4px #e5d1ad,0 5px 15px #35211340;}
+#modalContent {max-height:770px;overflow:auto;}
+#modalCard:has(.notebook) #modalContent {overflow:visible;}
+#modalCard h2 {border-bottom:1px solid #cbb58c;padding-bottom:14px;}
+.notebook {max-height:720px;overflow:auto;padding-right:10px;}
+.note-tabs {position:absolute;left:100%;top:60px;display:flex;flex-direction:column;gap:10px;width:130px;}
+.note-tabs button {border-radius:0 12px 12px 0;text-align:left;}
+.archive {margin:12px 0;border:1px solid #d1b98c;border-radius:8px;overflow:hidden;}
+.archive summary {padding:12px;background:#62462f;color:#fff2d9;cursor:pointer;}
+.archive p {padding:4px 16px;white-space:pre-wrap;}
+.enter-room #background,.enter-room #mara {animation:roomReveal .8s ease-out;}
+@keyframes roomReveal {from {opacity:0;} to {opacity:1;}}
+
+#modalClose {position:absolute;right:10px;top:8px;border:0;box-shadow:none;background:none;font-size:27px;z-index:2;}
+
+/* Cookware uses the same contour for selection and keyboard focus. */
+.hotspot.station:focus-visible {outline:none;box-shadow:none;}
+.station:focus-visible .utensil-outline {opacity:1;}
+.activity-icon {position:relative;display:inline-flex;align-items:center;justify-content:center;}
+.activity-icon svg {width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;}
+#stage.chat-scene #activityNav .activity-icon {width:64px;height:58px;}
+.tooltip {position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);display:none;white-space:nowrap;background:#fbf2df;color:#583419;padding:8px 14px;border:1px solid #62462f;border-radius:20px;font-size:18px;pointer-events:none;}
+.activity-icon:hover .tooltip,.activity-icon:focus-visible .tooltip {display:block;}
+
+#sceneHomeButton {position:absolute;left:auto;right:18px;top:115px;bottom:auto;width:64px;height:58px;z-index:16;font-size:22px;padding:10px 16px;border-radius:14px;}
+
+#sceneHomeButton {display:flex;align-items:center;justify-content:center;padding:12px;}
+#sceneHomeButton svg {width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;}
+#sceneHomeButton .tooltip {left:auto;right:0;transform:none;}
+#sceneHomeButton:hover .tooltip,#sceneHomeButton:focus-visible .tooltip {display:block;}
+
+/* Embed the kitchen in the shared weekly game shell. */
+body.weekly-embedded{min-height:0;background:#f0ead8}body.weekly-embedded footer,body.weekly-embedded #sceneHomeButton,body.weekly-embedded #activityNav,body.weekly-embedded #topControls{display:none!important}body.weekly-embedded #viewport{margin:0 auto}body.weekly-embedded #stage{border-radius:0;box-shadow:none}body.weekly-embedded #hint{bottom:2%}
+
+/* Garden-inspired controls, with the same stage size as the host. */
+button:not(.hotspot):not(.activity-icon):not(#sceneHomeButton),#recipeButton{border:3px solid #e6ce86;border-radius:22px;background:linear-gradient(#fff5ce,#ddc47c);box-shadow:inset 0 2px 2px #fffce6,0 4px 0 #8d713e;color:#244b28;font-family:Arial,sans-serif;font-weight:700}
+.customer:not(.walking) .body,.customer:not(.walking) .eyes{animation:idle-sway 4.8s ease-in-out infinite;transform-origin:50% 75%}
+@keyframes idle-sway{0%,100%{transform:rotate(-.35deg)}50%{transform:rotate(.35deg) translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.customer .body,.customer .eyes{animation:none!important}}
+#recipeButton{width:124px;padding:10px;font-size:22px}
+#orderName{font-size:22px;line-height:1.2}
+#friendship{width:490px;gap:16px}
+#friendshipValue{white-space:nowrap}
+#friendship button{white-space:nowrap}
+#friendship{width:710px}
+#chatConnectionButton{font-size:17px;padding:10px 14px;white-space:nowrap}
+/* Visual-novel dialogue: original clear artwork, speaker tab and manual paging. */
+#dialogue{left:70px;right:70px;bottom:32px;padding:28px 34px 22px;min-height:170px;border:3px solid #d5b86e;border-radius:22px;background:linear-gradient(130deg,#fff8e8f5,#f0e1bff2);box-shadow:0 8px 28px #1a271d55}
+#dialogueSpeaker{display:inline-block;position:absolute;top:-24px;left:28px;min-width:140px;padding:9px 26px;border:2px solid #e6cd8b;border-radius:12px;background:linear-gradient(#41643b,#24482e);color:#fff4d0;font:700 24px Georgia,serif;text-align:center}
+#dialogueText{font:25px/1.6 Georgia,serif;color:#30432d;min-height:90px;padding-right:100px;white-space:pre-line}
+#dialogue[data-speaker="Narration"] #dialogueText{font-style:italic}
+#dialoguePage{display:block;margin-top:10px;color:#7b704f;font:16px Georgia,serif}
+#nextLine{position:absolute;right:25px;top:50px;min-width:64px;height:58px;border-radius:50%;background:linear-gradient(#fff1bb,#d7bb70);color:#24482e;font-size:32px;border:2px solid #f5db91}
+#nextLine:disabled{opacity:.25}
+#stage.intro #background{animation:door-arrival .8s ease-out both}
+@keyframes door-arrival{from{opacity:.5;transform:scale(1.01)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#stage.intro #background{animation:none}}
+
+#dialoguePage{display:none!important}
+.note-tabs button{width:48px!important;min-width:48px!important;max-width:48px!important;padding:8px!important;font-size:24px!important;overflow:hidden}
+#friendship button{min-width:40px;min-height:36px;font-size:22px}
+.notebook p{overflow-wrap:anywhere}
