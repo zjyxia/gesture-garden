@@ -1,0 +1,19 @@
+﻿Little Garden — Windows 打开方式
+
+1. 安装 Python 3.10 或更新版本：https://www.python.org/downloads/windows/
+   安装时勾选 Add python.exe to PATH。
+2. 右键 ZIP → 全部解压。不要在压缩包里面直接运行。
+3. 打开解压后的 Little-Garden 文件夹，双击 Start-Little-Garden.cmd。
+4. 浏览器会自动打开游戏。若没有打开，手动访问：
+   http://127.0.0.1:8123/index.html
+5. 玩游戏时保留黑色命令窗口；结束后关闭窗口或按 Ctrl+C。
+
+不要直接双击 index.html。摄像头询问权限时选择允许。
+音乐会尝试自动播放；若没有声音，点击一次页面或音乐按钮。
+周日与 Mara 自由聊天需要联网，在 Chat connection 中输入自己的 DeepSeek API key。
+API key 只保留在服务器内存中，关闭服务后需重新输入。ZIP 不包含私人密钥。
+
+存档与结算日记在当前浏览器里，不在 ZIP 中；换电脑不会自动带过去。
+请固定使用上述 127.0.0.1 地址、8123 端口和同一个浏览器。
+如果提示端口占用，先关闭之前的游戏命令窗口，再启动。
+此包包含完整源码、图片、音频和手势模型；无需安装 Node.js 或额外 Python 包。

@@ -11,7 +11,7 @@ export function mountReferenceUI(game) {
   const start = make('consent', `<div class="welcome-card"><h1>Grow by Hand</h1><p class="subtitle">Plant, grow and harvest with your hands.</p><ol class="instructions"><li><b>Till</b><span>Side palm · sweep</span></li><li><b>Sow</b><span>Curl your fingers, then open</span></li><li><b>Pick</b><span>Pinch · pull left or right</span></li></ol><div class="privacy"><h2>Camera access</h2><p>Used only to recognize hand gestures. Video stays on this device and is never recorded or uploaded.</p></div></div><div class="hero-title" role="img" aria-label="Grow by Hand"></div><div class="live-bed hero-bed"></div><div class="welcome-plants"></div><div class="hero-corn"></div>${button('refStart','Enable Camera',100,695,525,82)}${button('refSkip','Not Now',100,792,525,68)}`);
   start.querySelector('#refStart').onclick = () => game.beginPreview(false);
   start.querySelector('#refSkip').onclick = () => game.beginPreview(true);
-  const garden = make('overview', `<header class="new-hud"><h1>🌱 Grow by Hand</h1><span>🍅 Tomatoes <b class="ref-tomato">00</b></span><span>🌽 Corn <b class="ref-corn">00</b></span></header><aside class="tutorial"><h2>Grow with your hands</h2><ol class="instructions"><li><b>Till</b><span>Side palm · sweep</span></li><li><b>Sow</b><span>Curl · open</span></li><li><b>Pick</b><span>Pinch · pull left or right</span></li></ol></aside>${button('refCamera','Camera',1150,30,220,65)}${button('refEnd','End Game',1390,30,240,65)}${[0,1].map(i=>`<div class="live-bed" style="left:${440+i*580}px"></div><div class="ref-crop-window" style="left:${420+i*580}px"><div class="ref-stage"></div></div>${button('refPlot'+i,'Plot '+(i?'B':'A'),440+i*580,110,550,615)}<div class="plot-label" style="left:${510+i*580}px">Plot ${i?'B':'A'}<span class="ref-state">EMPTY</span></div><span class="ref-timer" style="left:${520+i*580}px"></span>`).join('')}`);
+  const garden = make('overview', `<header class="new-hud"><h1>🌱 Grow by Hand</h1><span>🍅 Tomatoes <b class="ref-tomato">00</b></span><span>🌽 Corn <b class="ref-corn">00</b></span></header><aside class="tutorial"><h2>Grow with your hands</h2><ol class="instructions"><li><b>Till</b><span>Side palm · sweep</span></li><li><b>Sow</b><span>Curl · open</span></li><li><b>Pick</b><span>Pinch · pull left or right</span></li></ol></aside>${button('refCamera','Camera',1150,30,220,65)}${[0,1].map(i=>`<div class="live-bed" style="left:${440+i*580}px"></div><div class="ref-crop-window" style="left:${420+i*580}px"><div class="ref-stage"></div></div>${button('refPlot'+i,'Plot '+(i?'B':'A'),440+i*580,110,550,615)}<div class="plot-label" style="left:${510+i*580}px">Plot ${i?'B':'A'}<span class="ref-state">EMPTY</span></div><span class="ref-timer" style="left:${520+i*580}px"></span>`).join('')}`);
   garden.insertAdjacentHTML('afterbegin', `
     <svg class="ref-filter-defs" width="0" height="0" aria-hidden="true">
       <filter id="ref-harvest-outline" x="-10%" y="-10%" width="120%" height="120%">
@@ -32,7 +32,7 @@ export function mountReferenceUI(game) {
     if (game.refs.gestureDock.hidden) game.openGestureDock();
     else game.closeGestureDock();
   };
-  garden.querySelector('#refEnd').onclick = () => game.endGame();
+
   const hitboxes = [0,1].map(i=> garden.querySelector('#refPlot'+i));
   hitboxes.forEach(el => { el.style.height = '726px'; });
   hitboxes.forEach((el,i)=>el.onclick=()=>game.onPlotClick(i));

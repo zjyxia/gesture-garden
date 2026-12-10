@@ -15,7 +15,7 @@ iframe{display:block;border:0;width:100%;height:850px}iframe[hidden]{display:non
 <script>
 const pages=JSON.parse(document.getElementById('pages').textContent);
 const embedded=new URLSearchParams(location.search).get('mode')==='farm' && parent!==window;
-const previewOnly=embedded && new URLSearchParams(location.search).get('view')==='preview';
+const previewOnly = embedded;
 if(previewOnly){
   document.querySelector('header').hidden=true;
   const style=document.createElement('style');
@@ -45,6 +45,8 @@ window.reportFarmGesture=(caller,attempt)=>{
 };
 function farmPage(key){
   const bridge=`
+    const skeletonToggle=document.getElementById("show-skeleton");
+    if(skeletonToggle)skeletonToggle.checked=true;
     let armed=null;
     window.armFarmGesture=next=>{
       if(armed===next)return;

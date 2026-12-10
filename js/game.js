@@ -22,6 +22,7 @@ const fruitsLeft = (plot) => {
 
 export class Game {
   constructor() {
+    this.weeklyMode = new URLSearchParams(location.search).has("weekly") && !!window.parent.WeeklyGame;
     this.state = {
       screen: 'consent',
       counts: { tomato: 0, corn: 0 },
@@ -37,6 +38,10 @@ export class Game {
       durations: { ...GROWTH },
       durationsByCrop: { ...GROWTH_BY_CROP },
     };
+    if(this.weeklyMode){const saved=window.parent.WeeklyGame.getState().garden;
+      if(saved?.plots?.length===2)this.state.plots=saved.plots;
+      if(saved?.counts)this.state.counts=saved.counts;
+    }
     this.driver = new MouseDriver();
     this.gestureAttempt = null;
     this.timers = new Set();
@@ -58,7 +63,6 @@ export class Game {
       consentLoading: $('#consentLoading'),
       consentLoadingText: $('#consentLoadingText'),
       // overview
-      btnEnd: $('#btnEnd'),
       btnGestureCamera: $('#btnGestureCamera'),
       btnGestureCameraC: $('#btnGestureCameraC'),
       gestureDock: $('#gestureDock'),
@@ -96,7 +100,6 @@ export class Game {
       btnSkipGrowth: $('#btnSkipGrowth'),
       // closeup
       btnBack: $('#btnBack'),
-      btnEndC: $('#btnEndC'),
       closeupTitle: $('#closeupTitle'),
       closeupKicker: $('#closeupKicker'),
       closeupStage: $('#closeupStage'),
@@ -232,8 +235,6 @@ export class Game {
     this.refs.durB.addEventListener('change', () => this.applyDurations());
     this.refs.btnSkipGrowth.addEventListener('click', () => this.skipGrowth());
 
-    this.refs.btnEnd.addEventListener('click', () => this.endGame());
-    this.refs.btnEndC.addEventListener('click', () => this.endGame());
     this.refs.btnBack.addEventListener('click', () => this.backToGarden());
     this.refs.fruitLayer.addEventListener('click', (event) => this.onFruitClick(event));
     this.refs.btnReplay.addEventListener('click', () => this.replay());
@@ -424,6 +425,7 @@ export class Game {
   }
 
   renderAll(force = false) {
+    if(this.weeklyMode)window.parent.WeeklyGame.saveGarden({plots:this.state.plots,counts:this.state.counts});
     this.plotUI.forEach((_, i) => this.renderPlot(i, force));
     this.updateHud();
     this.updateGardenTip();
@@ -626,14 +628,14 @@ export class Game {
     this.refs.tillingKicker.textContent = [action, activePlot === 0 ? 'Plot A' : 'Plot B', CROP_ONE[plot.crop]]
       .filter(Boolean).join(' · ');
     this.refs.plotActionArt.innerHTML = tilling
-      ? '<img src="./assets/img/ui/tilling-rake.webp" alt="">'
+      ? '<img src="./assets/img/ui/rake.png" alt="">'
       : action === 'Growing'
         ? (plot.crop === 'corn'
-          ? '<img src="./assets/img/ui/青玉米.png" alt="">'
-          : '<img src="./assets/img/ui/青番茄.png" alt="">')
+          ? '<img src="./assets/img/ui/unripe-corn.png" alt="">'
+          : '<img src="./assets/img/ui/unripe-tomato.png" alt="">')
         : (plot.crop === 'corn'
-          ? '<img src="./assets/img/ui/玉米-透明背景.png" alt="">'
-          : '<img src="./assets/img/ui/番茄-透明背景.png" alt="">');
+          ? '<img src="./assets/img/ui/ripe-corn.png" alt="">'
+          : '<img src="./assets/img/ui/ripe-tomato.png" alt="">');
     this.refs.plotActionTitle.textContent = tilling ? 'Turn your palm sideways and sweep'
       : action === 'Harvesting' ? 'Pinch, then pull' : 'Your crop is growing';
     this.refs.tillingHint.textContent = tilling
@@ -808,6 +810,7 @@ export class Game {
     const plot = this.state.plots[index];
     if (!plot || plot.status !== 'tilled' || !crop) return;
 
+    if(this.weeklyMode&&!window.parent.WeeklyGame.setSeedCount(crop,-1)){this.toast('No seeds left. Visit the shop.');this.hideOverlays();this.state.mode='idle';return;}
     this.state.mode = 'planting';
     document.dispatchEvent(new CustomEvent('garden:success', { detail: 'sow' }));
     plot.status = 'growing';
@@ -1092,6 +1095,7 @@ export class Game {
     const total = fruitTotal(crop);
 
     this.state.counts[crop] += total;
+    if(this.weeklyMode)window.parent.WeeklyGame.addHarvest(crop,total);
     this.updateCounts(crop);
 
     if (!Array.isArray(plot.picked)) plot.picked = [];
@@ -1202,7 +1206,8 @@ export class Game {
   /* 结束 / 重开                                                       */
   /* ---------------------------------------------------------------- */
 
-  endGame() {
+  endGame(advance=false) {
+    if(this.weeklyMode){this.leaveWeeklyFarm(advance);return;}
     if (this.state.screen === 'result') return;
     this.state.frozen = true;
     this.state.mode = 'idle';
@@ -1216,6 +1221,17 @@ export class Game {
     this.renderResult();
   }
 
+  leaveWeeklyFarm(advance=false) {
+    if(['harvesting','planting'].includes(this.state.mode)){this.toast('Just a moment…');return;}
+    this.driver.stop();this.closeGestureDock();this.hideOverlays();
+    this.state.mode='idle';this.state.frozen=true;
+    window.parent.WeeklyGame.saveGarden({plots:this.state.plots,counts:this.state.counts});
+    window.parent.WeeklyGame.finishFarm(advance);
+  }
+  resumeWeeklyFarm(){
+    this.state.frozen=false;
+    if(this.state.screen!=='consent'){this.setScreen('overview');this.driver.start();this.renderAll(true);}
+  }
   hideOverlays() {
     this.refs.tillingSheet.hidden = true;
     this.refs.seedMenu.hidden = true;

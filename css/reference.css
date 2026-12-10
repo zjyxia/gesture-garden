@@ -294,3 +294,5 @@
   text-align: center;
   animation: none;
 }
+/* Navigation belongs to the shared story; remove the old game-ending slot. */
+#screenOverview .new-hud{width:1360px}

@@ -36,6 +36,6 @@ done
 open "http://127.0.0.1:$PORT/index.html"
 
 echo ""
-echo "菜园已启动：http://127.0.0.1:$PORT/index.html"
+echo "Grow by Hand is ready: http://127.0.0.1:$PORT/index.html"
 echo "关闭此终端窗口或按 Ctrl+C 即可停止本地服务。"
 wait "$SERVER_PID"

@@ -2,6 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 const STORE = new URLSearchParams(location.search).get("test") === "1" ? "gesture-garden-restaurant-test" : "gesture-garden-restaurant-v1";
+const weeklyMode = new URLSearchParams(location.search).get("weekly") === "1";
 const asset = (name) => `assets/${name}.png`;
 const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const customerTypes = ["woman1", "man", "woman2"];
@@ -24,11 +25,13 @@ let sequence = null;
 let selectedStation = null;
 let lastFrame = performance.now();
 let toastUntil = 0;
-let lastWorkInput = -Infinity;
+let weeklySkipRequested = false;
+let weeklyReady = false;
+let weeklyStartPending = false;
 const customerNodes = new Map();
 
 function resize() {
-  const scale = Math.min(innerWidth / 1671, (innerHeight - 48) / 941);
+  const scale = Math.min(innerWidth / 1671, (innerHeight - (weeklyMode ? 0 : 48)) / 941);
   $("viewport").style.width = `${1671 * scale}px`;
   $("viewport").style.height = `${941 * scale}px`;
   $("stage").style.transform = `scale(${scale})`;
@@ -49,105 +52,36 @@ function freshState(day) {
 function emptyRound() {
   return { selected:[], board:[], cut:[], eggTable:false, pan:[], cooked:false, plate:null };
 }
-const MODE = STORE.endsWith("-test") ? "test" : "game";
-const offlineFile = location.protocol === "file:";
-const slots = new Map();
-
-async function gameRequest(path, data) {
-  const response = await fetch(path, {
-    method:"POST", headers:{"Content-Type":"application/json"},
-    body:JSON.stringify(data), signal:AbortSignal.timeout(25000)
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "backend");
-  return result;
-}
-
 function save() {
-  if (!state || !activeSlot || pendingMaraReply) return Promise.resolve();
-  return saveSnapshot(activeSlot, state);
-}
-
-function saveSnapshot(slot, value) {
-  const record = slots.get(slot);
-  if (!record) return Promise.resolve();
-  const snapshot = JSON.stringify(value);
-  record.state = value;
-  record.latest = snapshot;
-  if (!record.inFlight && !record.conflict && record.saved !== snapshot) {
-    record.inFlight = flushSlot(slot, record).finally(() => { record.inFlight = null; });
+  if (!state) return;
+  if (weeklyMode) {
+    try { if (window.parent !== window) window.parent.WeeklyGame?.syncRestaurant({inventory:state.inventory,money:state.money,served:state.served,kitchen:state}); } catch {}
+    return;
   }
-  return record.inFlight || Promise.resolve();
-}
-
-async function flushSlot(slot, record) {
+  if (!activeSlot) return;
   try {
-    while (!record.conflict && record.latest !== record.saved) {
-      const snapshot = record.latest;
-      const result = await gameRequest("/api/save/write", {
-        mode:MODE, slot, revision:record.revision, state:JSON.parse(snapshot)
-      });
-      record.revision = result.revision;
-      record.saved = snapshot;
-      record.backupFailed = result.backupFailed;
-    }
-    record.failed = false;
-    if (activeSlot === slot) {
-      $("saveStatus").textContent = record.backupFailed ? "Saved; automatic backup failed" : "Saved automatically";
-    }
-  } catch (error) {
-    record.failed = true;
-    record.conflict = error.message === "save_conflict";
-    $("saveStatus").textContent = record.conflict
-      ? `Slot ${slot} changed in another window. Reload to continue.`
-      : `Could not save slot ${slot}. Retrying...`;
-  }
-}
-
-function normalizeSave(data) {
-  if (data?.version !== 1 || !data.inventory || !Array.isArray(data.queue)) return null;
-  data.maraTurns ??= [];
-  if (!data.noteHistory) {
-    data.legacyNotes = true;
-    data.noteHistory = [
-      ...(data.dialogueHistory || []).map(e => ({...e,text:/^(（|玩家：|玛拉：)/.test(e.text) ? e.text : `玛拉：${e.text}`})),
-      ...data.maraTurns.flatMap(e => [{day:e.day,text:`玩家：${e.text}`},{day:e.day,text:`玛拉：${e.reply}`}]),
-      ...(data.replies || []).filter(e => !data.maraTurns.some(t => t.day === e.day && t.text === e.text))
-        .map(e => ({day:e.day,text:`玩家：${e.text}`}))
-    ].sort((a,b) => a.day-b.day);
-  }
-  if (data.config) data.config = {spawn:4,cutHits:7,cookHits:10,decay:15,discard:"continue",shortage:"available"};
-  syncMaraKnowledge(data);
-  return data;
-}
-
-function legacySlot(slot) {
-  try {
-    return normalizeSave(JSON.parse(localStorage.getItem(`${STORE}-slot-${slot}`)));
+    localStorage.setItem(`${STORE}-slot-${activeSlot}`, JSON.stringify(state));
+    $("saveStatus").textContent = "Saved automatically";
   } catch {
-    return null;
+    $("saveStatus").textContent = "Storage unavailable. Keep this tab open.";
   }
 }
-
-async function loadSlots() {
-  const remote = await Promise.all([1,2,3].map(slot => gameRequest("/api/save/read", {mode:MODE,slot})));
-  for (const [index, result] of remote.entries()) {
-    const slot = index + 1;
-    const saved = JSON.stringify(result.state);
-    const data = normalizeSave(result.state);
-    slots.set(slot, {...result,state:data,saved,latest:saved});
-    if (!result.state) {
-      const old = legacySlot(slot);
-      if (old) await saveSnapshot(slot, old);
-    }
-  }
-}
-
 function readSave(slot=activeSlot) {
-  const data = slots.get(slot)?.state;
-  return data ? structuredClone(data) : null;
+  try {
+    const data = JSON.parse(localStorage.getItem(slot ? `${STORE}-slot-${slot}` : STORE));
+    if (data?.version === 1 && data.inventory && Array.isArray(data.queue)) {
+      data.maraTurns ??= [];
+      if(!data.noteHistory) {
+        data.legacyNotes=true;
+        data.noteHistory=[...(data.dialogueHistory||[]).map(e=>({...e,text:/^(\(|You: |Mara: )/.test(e.text)?e.text:`Mara: ${e.text}`})), ...data.maraTurns.flatMap(e=>[{day:e.day,text:`You: ${e.text}`},{day:e.day,text:`Mara: ${e.reply}`}]),...(data.replies||[]).filter(e=>!data.maraTurns.some(t=>t.day===e.day&&t.text===e.text)).map(e=>({day:e.day,text:`You: ${e.text}`}))].sort((a,b)=>a.day-b.day);
+      }
+      if(data.config) data.config={spawn:4,cutHits:7,cookHits:10,decay:15,discard:"continue",shortage:"available"};
+      syncMaraKnowledge(data);
+      return data;
+    }
+  } catch { /* A missing or invalid save leaves the entry screen available. */ }
+  return null;
 }
-
 function hint(text, duration = 3) {
   $("hint").textContent = text;
   toastUntil = performance.now() + duration * 1000;
@@ -165,18 +99,23 @@ function closeModal() {
   $("stage").focus();
 }
 function activitySwitchButton() {
-  return `<button type="button" class="activity-icon" data-action="activity-choice" aria-label="Switch activity"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 10h20m-6-6 6 6-6 6M25 23H5m6-6-6 6 6 6"/></svg><span class="tooltip">Switch activity</span></button>`;
+  return `<button type="button" class="activity-icon" data-action="activity-choice" aria-label="Choose an activity"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 10h20m-6-6 6 6-6 6M25 23H5m6-6-6 6 6 6"/></svg><span class="tooltip">Choose an activity</span></button>`;
 }
 function button(label, action, primary = false) {
   return `<button type="button" data-action="${action}" class="${primary ? "primary" : ""}">${label}</button>`;
 }
 
+$("chatConnectionButton").onclick=apiSettings;
 async function apiSettings() {
   if(location.protocol==="file:") {
-    showModal("settings",`<h2>Connect with Mara</h2><p>Double-click launch-restaurant.vbs in the game folder to start the local service.</p><div class="actions">${button("Back","close")}</div>`);
+    showModal("settings",`<h2>Connect with Mara</h2><p>Live chat needs the optional local chat service. You can still enjoy the written conversations.</p><div class="actions">${button("Back","close")}</div>`);
     return;
   }
-  showModal("settings",`<h2>Mara Chat Settings</h2><p>Your DeepSeek API key is encrypted and saved under your Windows account. It will be available the next time you start the game.</p><form id="keyForm"><label class="field">API key<input id="apiKey" type="password" autocomplete="off" required maxlength="500"></label><p id="keyStatus" role="status"></p><div class="actions"><button class="primary">Save connection</button>${button("Back","close")}</div></form>`);
+  showModal("settings",`<h2>Mara chat settings</h2><p>Enter your DeepSeek API key to enable live replies. It stays in the local server memory for this session; enter it again after restarting the server.</p><form id="keyForm"><label class="field">API key<input id="apiKey" type="password" autocomplete="off" required maxlength="500"></label><p id="keyStatus" role="status"></p><div class="actions"><button class="primary">Save connection</button>${button("Back","close")}</div></form>`);
+  fetch('/api/health').then(r=>r.ok?r.json():Promise.reject()).then(info=>{
+    if(info.app!=='little-garden'||!info.chat)throw Error();
+    $('keyStatus').textContent=info.configured?'API key is configured. Send a message to check the connection.':'Enter your API key to connect Mara.';
+  }).catch(()=>{$('keyStatus').textContent='Chat server is not running. Close the old game terminal and restart Start-Little-Garden.command.';});
   $("keyForm").onsubmit=async event=>{
     event.preventDefault();
     const input=$("apiKey"), key=input.value.trim(), status=$("keyStatus");
@@ -185,21 +124,21 @@ async function apiSettings() {
       const response=await fetch("/api/config/key",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key})});
       const result=await response.json();
       if(!response.ok || !result.saved) throw Error();
-      input.value="";status.textContent="API key saved securely. Send a message to check the connection.";
-    } catch {status.textContent="Could not save the key. Start the game with launch-restaurant.vbs and try again.";}
+      input.value="";status.textContent="Key saved for this session. Send a message to test live replies.";
+    } catch {status.textContent="Could not save the connection. Start the local chat service and try again.";}
     finally {submit.disabled=false;}
   };
 }
 function slotMenu(mode,day=1) {
   save();slotDay=day;
-  showModal("slots",`<h2>${mode==="load"?"Load Game":"Choose a Save Slot"}</h2>${[1,2,3].map(i=>{
+  showModal("slots",`<h2>${mode==="load"?"Load game":"Choose a save slot"}</h2>${[1,2,3].map(i=>{
     const data=readSave(i);
-    return `<div class="note-entry"><strong>Slot ${i}</strong><p>${data?`Day ${data.day} · ${data.served} orders served` : "Empty slot"}</p>${mode==="load" ? (data?button("Load",`load-slot-${i}`):"") : button(data?"Use slot (overwrite)":"Start",`choose-slot-${i}`)}</div>`;
+    return `<div class="note-entry"><strong>Slot ${i}</strong><p>${data?`Day ${data.day} · ${data.served} orders served` : "Empty slot"}</p>${mode==="load" ? (data?button("Load",`load-slot-${i}`):"") : button(data?"Use this slot (replace)":"Start",`choose-slot-${i}`)}</div>`;
   }).join("")}<div class="actions">${button("Back","home")}</div>`);
 }
 function chooseSlot(slot) {
   const action="new-confirm-";
-  if(readSave(slot)) return showModal("overwrite",`<h2>Overwrite Slot ${slot}?</h2><p>This will replace the progress saved in this slot. Your other slots will be kept.</p><div class="actions">${button("Confirm overwrite",action+slot)}${button("Cancel","home")}</div>`);
+  if(readSave(slot)) return showModal("overwrite",`<h2>Replace slot ${slot}?</h2><p>This slot will be replaced. Other slots will stay as they are.</p><div class="actions">${button("Replace save",action+slot)}${button("Cancel","home")}</div>`);
   finishSlot(slot);
 }
 function finishSlot(slot) {
@@ -207,9 +146,9 @@ function finishSlot(slot) {
   begin(slotDay);
 }
 function showHome() {
-  if (pendingMaraReply) return;
+  if(weeklyMode) {save();window.parent.WeeklyGame.returnHome();return;}
   save();
-  showModal("home",`<h1>A Day at the Restaurant</h1><div class="actions">${button("Load Game","load-slots",true)}${button("New Game · Monday","new-week")}${button("Try Cooking · Tuesday","new-cook")}${button("Meet Mara · First Sunday","new-chat")}</div><div class="actions">${button("Mara Chat Settings","api-settings")}${button("Help & Pending Features","todos")}</div>`);
+  showModal("home",`<h1>A day in the kitchen</h1><div class="actions">${button("Load game","load-slots",true)}${button("New game · Monday","new-week")}${button("Try cooking · Tuesday","new-cook")}${button("Meet Mara · Sunday","new-chat")}</div><div class="actions">${button("Mara chat settings","api-settings")}${button("How to play","todos")}</div>`);
 }
 function begin(day) {
   state = freshState(day);
@@ -241,20 +180,20 @@ function morning() {
   const day = weekday();
   let choices;
   if ([2,4,6].includes(day)) {
-    choices = button("Open restaurant","open",true) + button("Stay closed and skip today","next-day");
+    choices = button("Open for lunch","open",true) + button("Stay closed today","next-day");
   } else {
-    choices = button("Go gardening","farm") + button("Go shopping","shop");
+    choices = button("Visit the garden","farm") + button("Visit the shop","shop");
     if (day === 7) choices += button("Chat with Mara","chat",true);
-    else choices += button("Skip today","next-day");
+    else choices += button("Rest until tomorrow","next-day");
   }
-  showModal("morning", `<h2>${clockText()}</h2><p>What would you like to do today?</p><div class="actions">${choices}</div><p class="muted">Time is paused while you choose. The final morning timing rule is pending.</p>`);
+  showModal("morning", `<h2>${clockText()}</h2><p>What would you like to do today?</p><div class="actions">${choices}</div><p class="muted">Take your time. The day starts when you choose.</p>`);
   save();
 }
 function nextDay() {
+  if(weeklyMode) { endDay(); return; }
   closeModal();
   cancelDrag();
   sequence = null;
-  state.scriptedSequence = null;
   state.day++;
   morning();
 }
@@ -272,7 +211,7 @@ function startCooking() {
   state.spawnElapsed = 0;
   addCustomer();
   renderScene();
-  hint("Click the board to choose ingredients. Hold food to drag it. Recipes and ingredient selection pause time.", 6);
+  hint("Choose ingredients at the board. Hold food briefly to drag it. Menus pause the clock.", 6);
   save();
 }
 function availableRecipes() {
@@ -285,6 +224,7 @@ function resetEmptyWorktop() {
   if(!r.board.length&&!r.eggTable&&!r.pan.length&&!r.plate) state.round=emptyRound();
 }
 function addCustomer() {
+  if(weeklyMode && window.parent.WeeklyGame.activity==="tutorial" && state.queue.length) return;
   if (state.queue.length >= 3 || state.seconds >= 160 || state.stopReason || !availableRecipes().length) return;
   const id = state.nextId++;
   state.queue.push({id, type:customerTypes[(id - 1) % 3], status:"waiting", move:0.9, exit:0});
@@ -296,32 +236,33 @@ function assignOrder() {
     handleShortage();
     return;
   }
-  state.order = choices[Math.floor(Math.random() * choices.length)].id;
+  state.order = weeklyMode && window.parent.WeeklyGame.activity==="tutorial" ? "corn" : choices[Math.floor(Math.random() * choices.length)].id;
   const customer = state.queue[0];
   if (customer.characterId === "mara") {
     state.events.push({day:state.day, customerId:"mara", orderId:customer.id,
       recipe:state.order, outcome:"ordered"});
   }
   state.remaining = 17;
-  hint("New order! Click the board to prepare ingredients.");
+  hint("An order is here. Choose ingredients at the board.");
   save();
 }
 function handleShortage() {
   if (state.stopReason) return;
-  state.stopReason = "缺货";
+  state.stopReason = "Out of ingredients";
   if (state.config.shortage === "pending" && state.queue.length) {
-    showModal("pending", `<h2>Pending · Out-of-stock queue handling</h2><p>No dishes can be made, so new orders have stopped. Queue handling is pending.</p><div class="actions">${button("End today's session","end-day")}${button("Back to main menu","home")}</div>`);
+    showModal("pending", `<h2>The pantry is empty</h2><p>There are no ingredients for another dish. Close for today and restock at the shop.</p><div class="actions">${button("Close for today","end-day")}${button("Back to the start","home")}</div>`);
     return;
   }
   for (const customer of state.queue) {
     customer.status = "neutral";
     customer.exit = 1;
   }
-  hint("Not enough ingredients. Closing early.", 5);
+  hint("The pantry is empty. Closing early today.", 5);
   if (!state.queue.length) endDay();
 }
 function resolveOrder(success, reason = "wrong_dish") {
   if (!state.order || !state.queue.length) return;
+  const servedRecipe=state.order;
   const customer = state.queue[0];
   customer.status = success ? "happy" : "sad";
   customer.exit = 1.6;
@@ -329,21 +270,31 @@ function resolveOrder(success, reason = "wrong_dish") {
     entry.day === state.day && entry.customerId === "mara" && entry.orderId === customer.id);
   if (visit) Object.assign(visit, {success, outcome:success ? "served" : reason});
   else state.events.push({day:state.day, recipe:state.order, success});
-  if (success) state.served++;
+  if (success) {
+    state.served++;
+    if(!(weeklyMode && window.parent.WeeklyGame.activity==="tutorial")) state.money += ({corn:8,egg:7,beef:10}[servedRecipe] || 7);
+  }
   else state.failed++;
+  if(success && weeklyMode && window.parent.WeeklyGame.activity==="tutorial") {state.order=null; save();endDay();return;}
   state.order = null;
   // Customer lifecycle never deletes workstation food.
   cancelDrag();
   renderFoods();
-  hint(success ? "A happy customer! Earnings will be added once dish prices are set." : "The customer left unhappy. Food you have not served stays on the worktop.", 3);
+  hint(success ? `A happy customer! Earned ${({corn:8,egg:7,beef:10}[servedRecipe]||7)} coins.` : "The customer left. Your prepared food is still on the counter.", 3);
   save();
 }
 function endDay() {
   cancelDrag();
   state.phase = "ended";
   state.work = null;
-  showModal("end", `<h2>${state.stopReason === "缺货" ? "Out of Ingredients · Closing Early" : "A Full Day's Work"}</h2>
-    <p>After a busy day, it is time for a good rest.</p><p class="muted">Served ${state.served} orders; missed ${state.failed}. Earnings await dish pricing.</p><div class="actions">${button("Rest until tomorrow","next-day",true)}</div>`);
+  if (weeklyMode) {
+    save();
+    try { if (window.parent !== window) window.parent.WeeklyGame?.finishRestaurant(weeklySkipRequested); } catch {}
+    weeklySkipRequested=false;
+    return;
+  }
+  showModal("end", `<h2>${state.stopReason === "Out of ingredients" ? "Out of ingredients · Closing early" : "A good day of cooking"}</h2>
+    <p>Time to put your feet up.</p><p class="muted">Orders served: ${state.served}. Missed orders: ${state.failed}.</p><div class="actions">${button("Rest until tomorrow","next-day",true)}</div>`);
   save();
 }
 
@@ -352,13 +303,13 @@ function recipeModal(index = null) {
   if (index === null) recipeIndex = Math.max(0, RECIPES.findIndex((r) => r.id === state.order));
   else recipeIndex = (index + RECIPES.length) % RECIPES.length;
   const recipe = RECIPES[recipeIndex];
-  const steps = ["Click the board, select the ingredients, and confirm.", "Tap Space to chop each ingredient in turn. Chopped ingredients stay on the board."];
+  const steps = ["Click the board, choose your ingredients, and confirm.", "Tap Space repeatedly to chop each ingredient. Chopped food stays on the board."];
   if (recipe.id === "egg") {
-    steps[1] = "Select the board and tap Space to chop the tomato.";
-    steps.push("Hold the egg and drag it into the pan to crack it. Then add the chopped tomato.");
-  } else steps.push("Once everything is chopped, hold and drag the ingredients into the pan together.");
-  steps.push("Click the pan and tap Space until the cooking bar fills.", "Drag the cooked food onto the plate, then drag the plate to the first customer.");
-  showModal("recipe", `<img class="recipe-photo" src="${asset(`dish-${recipe.id}`)}" alt="${recipe.name}"><h2>${recipe.name}</h2><p>${recipe.ingredients.map((x) => `${INGREDIENTS[x]} × 1`).join("　")}</p><ol class="steps">${steps.map((x) => `<li>${x}</li>`).join("")}</ol><p class="muted">Chopping and cooking progress falls when you stop tapping. Both clocks are paused here.</p><div class="actions">${button("← Previous","prev-recipe")}${button("Next →","next-recipe")}${button("Close recipe","close",true)}</div>`);
+    steps[1] = "Select the board and tap Space repeatedly to chop the tomato.";
+    steps.push("Hold and drag the egg into the pan first, then add the chopped tomato.");
+  } else steps.push("Chop everything, then hold and drag the ingredients together into the pan.");
+  steps.push("Select the pan and tap Space until the cooking bar is full.", "Drag the cooked dish onto a plate, then serve the first customer.");
+  showModal("recipe", `<img class="recipe-photo" src="${asset(`dish-${recipe.id}`)}" alt="${recipe.name}"><h2>${recipe.name}</h2><p>${recipe.ingredients.map((x) => `${INGREDIENTS[x]} × 1`).join("　")}</p><ol class="steps">${steps.map((x) => `<li>${x}</li>`).join("")}</ol><p class="muted">Keep tapping Space while chopping or cooking. Both clocks are paused while this menu is open.</p><div class="actions">${button("←","prev-recipe")}${button("→","next-recipe")}${button("Close recipes","close",true)}</div>`);
 }
 function ingredientModal() {
   if (!state.order) return hint("Wait for the first customer to order.");
@@ -367,7 +318,7 @@ function ingredientModal() {
     selectBoard();
     return;
   }
-  showModal("ingredients", `<h2>Choose Your Ingredients</h2><p class="muted">Confirming uses one of each selected ingredient. Both clocks are paused.</p><form id="ingredientForm"><div class="ingredients">${Object.entries(INGREDIENTS).map(([key,name]) => `<label class="ingredient"><img src="${asset(key)}" alt="${name}"><input type="checkbox" name="item" value="${key}" ${state.inventory[key] < 1 ? "disabled" : ""}> ${name}<span>${state.inventory[key]} in stock</span></label>`).join("")}</div><div class="actions"><button class="primary">Confirm ingredients</button>${button("Cancel","close")}</div></form>`);
+  showModal("ingredients", `<h2>What shall we cook with?</h2><p class="muted">Each selected ingredient uses one portion. Both clocks are paused.</p><form id="ingredientForm"><div class="ingredients">${Object.entries(INGREDIENTS).map(([key,name]) => `<label class="ingredient"><img src="${asset(key)}" alt="${name}"><input type="checkbox" name="item" value="${key}" ${state.inventory[key] < 1 ? "disabled" : ""}> ${name}<span>Stock: ${state.inventory[key]} portions</span></label>`).join("")}</div><div class="actions"><button class="primary">Confirm ingredients</button>${button("Cancel","close")}</div></form>`);
   $("ingredientForm").onsubmit = (event) => {
     event.preventDefault();
     const items = new FormData(event.target).getAll("item");
@@ -392,9 +343,9 @@ function selectPan() {
   selectedStation="pan"; updateWork();
   if (!state.order) return;
   const round = state.round;
-  if (!round.pan.length) return hint("Drag the ingredients into the pan first.");
-  if (round.board.length || round.eggTable) return hint("Add all the selected ingredients before cooking.");
-  if (round.cooked) return hint("The food is ready. Hold and drag it onto the plate.");
+  if (!round.pan.length) return hint("Drag ingredients into the pan first.");
+  if (round.board.length || round.eggTable) return hint("Add all selected ingredients before cooking.");
+  if (round.cooked) return hint("Ready! Hold and drag the dish onto a plate.");
   state.work = "cook";
   state.progress = 0;
   updateWork();
@@ -404,8 +355,8 @@ function onSpace(event) {
   if (!state || state.phase !== "cooking" || modalType || !state.work || drag) return;
   event.preventDefault();
   if (event.repeat) return;
-  lastWorkInput = performance.now();
   const hits = state.work === "cut" ? state.config.cutHits : state.config.cookHits;
+  kitchenSound(state.work === "cut" ? "chop" : "fry");
   state.progress += 100 / hits;
   if (state.progress >= 99.999) {
     if (state.work === "cut") {
@@ -413,16 +364,16 @@ function onSpace(event) {
       if (item) state.round.cut.push(item);
       state.progress = 0;
       const next = state.round.board.find((x) => !state.round.cut.includes(x));
-      if (next) hint(`${INGREDIENTS[item]} is chopped. Now chop ${INGREDIENTS[next]}.`);
+      if (next) hint(`${INGREDIENTS[item]} is ready. Next: ${INGREDIENTS[next]}.`);
       else {
         state.work = null;
-        hint("Once everything is chopped, hold and drag it into the pan together.");
+        hint("Ingredients are ready. Hold and drag them together into the pan.");
       }
     } else {
       state.round.cooked = true;
       state.work = null;
       state.progress = 0;
-      hint("Ready! Hold the cooked food and drag it onto the plate.");
+      hint("Ready! Hold and drag the dish onto a plate.");
     }
     renderFoods();
     save();
@@ -437,7 +388,7 @@ function updateWork() {
   $("plate").classList.toggle("selected", selectedStation === "plate");
   $("progressPanel").classList.toggle("hidden", !state.work);
   const item = state.round.board.find((x) => !state.round.cut.includes(x));
-  $("progressLabel").textContent = state.work === "cut" ? `Chop ${INGREDIENTS[item] || ""}` : "Stir-fry";
+  $("progressLabel").textContent = state.work === "cut" ? `Chopping ${INGREDIENTS[item] || ""}` : "Cooking";
   $("workProgress").value = state.progress;
 }
 function recipeFor(items) {
@@ -456,7 +407,7 @@ function makeFood(id, items, mode, box, extra = "") {
   element.dataset.food = id;
   Object.assign(element.style, {left:`${box[0]}px`,top:`${box[1]}px`,width:`${box[2]}px`,height:`${box[3]}px`});
   element.innerHTML = foodMarkup(items, mode);
-  element.setAttribute("aria-label", `${items.map((x) => INGREDIENTS[x]).join(", ")} — hold to drag`);
+  element.setAttribute("aria-label", `${items.map((x) => INGREDIENTS[x]).join(", ")} · Hold to drag`);
   $("foods").append(element);
 }
 function renderFoods() {
@@ -526,7 +477,7 @@ function dropFood() {
   if (inside(pointer,[1305,744,275,125])) {
     if (state.config.discard === "pending") {
       cancelDrag();
-      showModal("pending", `<h2>Pending · Orders after discarding</h2><p>The food has returned to its place. Discard and inventory rules must be set first.</p><div class="actions">${button("Continue this order","close")}</div>`);
+      showModal("pending", `<h2>Discarding food</h2><p>Food has returned to the counter. Continue this order or prepare a new dish.</p><div class="actions">${button("Continue the order","close")}</div>`);
       return;
     }
     const discarded = drag.element;
@@ -543,21 +494,22 @@ function dropFood() {
     state.progress=0;
     if (!round.board.length && !round.eggTable && !round.pan.length && !round.plate) state.round=emptyRound();
     setTimeout(() => { discarded.remove(); $("trash").classList.remove("over"); },320);
-    hint("Discarded. The order continues; used ingredients are not refunded.");
+    hint("Discarded. The order continues; used ingredients are not returned.");
   } else if (inside(pointer,[880,625,270,140])) {
     if (id === "egg" && !round.pan.length) {
       round.eggTable=false;
       round.pan.push("egg");
+      kitchenSound("egg");
       hint("The egg is in the pan. Add the chopped ingredients.");
     } else if (id.startsWith("board-") && mode === "cut" && !round.cooked) {
-      if (round.eggTable) hint("Drag the egg into the pan first, then add the chopped ingredients.");
+      if (round.eggTable) hint("Add the egg first, then the chopped ingredients.");
       else {
         round.pan.push(...items);
         round.board=[];
         round.cut=[];
-        hint("Ingredients added. Click the pan to start cooking.");
+        hint("Ingredients are in the pan. Select it to start cooking.");
       }
-    } else hint("Chop all the ingredients first. If using an egg, crack it into the pan first.");
+    } else hint("Chop everything first. If using an egg, add it to the pan first.");
     cancelDrag();
   } else if (inside(pointer,[525,710,200,150]) && id === "pan" && round.cooked && !round.plate) {
     round.plate=[...items];
@@ -573,7 +525,7 @@ function dropFood() {
     resolveOrder(result?.id === state.order);
   } else {
     cancelDrag();
-    hint("The food has returned to its place.");
+    hint("Food returned to the counter.");
   }
   resetEmptyWorktop();
   renderFoods();
@@ -615,17 +567,44 @@ function renderScene() {
   $("dialogue").classList.toggle("hidden",!chat && !sequence);
   $("workstations").classList.toggle("hidden",state.activity !== "cooking");
   $("activityNav").classList.toggle("hidden",!["chat","farm","shop"].includes(state.activity));
-  $("activityNav").innerHTML = activitySwitchButton();
+  $("activityNav").innerHTML=chat ? activitySwitchButton() : button("Garden","switch-farm")+button("Shop","switch-shop")+(weekday()===7 ? button("Chat with Mara","switch-chat") : "");
   $("friendshipValue").textContent=`Friendship ${state.completed.length} / 4`;
   renderFoods();
   updateHUD();
 }
+function startWeeklyRestaurant() {
+  if (!weeklyMode || window.parent === window) return;
+  if (!weeklyReady) { weeklyStartPending=true; return; }
+  const campaign=window.parent.WeeklyGame?.getState?.();
+  if (!campaign) return;
+  if(state?.day===campaign.day && ["cooking","chat"].includes(state.phase)) {state.inventory={...state.inventory,...campaign.inventory};state.money=campaign.money;closeModal();renderScene();if(state.phase==="chat")resumeChat();return;}
+  state=campaign.kitchen?.day===campaign.day && campaign.kitchen.phase!=="ended" ? campaign.kitchen : freshState(campaign.day||1);
+  if(campaign.friendship) Object.assign(state,campaign.friendship);
+  state.inventory={tomato:0,corn:0,egg:0,beef:0,...campaign.inventory};
+  state.money=campaign.money||0;
+  activeSlot=null;
+  weeklySkipRequested=false;
+  customerNodes.clear();
+  $("customers").replaceChildren();
+  document.body.classList.add("weekly-embedded");
+  if(window.parent.WeeklyGame.activity==='social') { startChat(); }
+  else if(state.phase==='cooking') { closeModal();renderScene(); }
+  else showConfig();
+}
+window.weeklyStartRestaurant=startWeeklyRestaurant;
+window.weeklySkipToday=()=>{
+  if (!weeklyMode || !state) return;
+  weeklySkipRequested=true;
+  if (state.phase==="ended") {
+    try { window.parent.WeeklyGame?.finishRestaurant(true); } catch {}
+  } else endDay();
+};
 function updateHUD() {
   if (!state) return;
   $("clock").textContent=clockText();
   const recipe=RECIPES.find((r) => r.id===state.order);
-  $("orderName").textContent=recipe?.name || (state.seconds>=160 ? "Closing up" : "Waiting for customers");
-  $("remaining").textContent=recipe ? `${Math.max(0,Math.ceil(state.remaining))} s` : "";
+  $("orderName").textContent=recipe?.name || (state.seconds>=160 ? "Finishing up" : "Waiting for customers");
+  $("remaining").textContent=weeklyMode && window.parent.WeeklyGame.activity==="tutorial" ? "First dinner · No time limit" : recipe ? `${Math.max(0,Math.ceil(state.remaining))} s` : "";
   $("orderImage").style.visibility=recipe ? "visible" : "hidden";
   if (recipe) $("orderImage").src=asset(`dish-${recipe.id}`);
   $("orderTrack").firstElementChild.style.width=recipe ? `${Math.max(0,state.remaining/17*100)}%` : "0%";
@@ -638,7 +617,7 @@ function renderCustomers(now) {
     if (!node) {
       node=document.createElement("div");
       node.className="customer";
-      node.innerHTML=`<img class="body" alt="Customer in line"><img class="eyes" src="${asset(`${customer.type}-blink`)}" alt="">`;
+      node.innerHTML=`<img class="body" alt="Waiting customer"><img class="eyes" src="${asset(`${customer.type}-blink`)}" alt="">`;
       node.querySelector(".eyes").style.clipPath=eyeClips[customer.type];
       const destination=positions[Math.min(index,2)];
       node.style.left=`${destination.left-80}px`;
@@ -675,12 +654,12 @@ function startIntro() {
   const eaten=state.events.findLast(e=>e.customerId==="mara" && e.outcome==="served");
   const dish=RECIPES.find(r=>r.id===eaten?.recipe)?.name;
   playSequence([
-    "(You push open the half-closed wooden door. Mara stands on the doorstep, one hand resting lightly on the doorframe.)",
-    "Player: Hello! We are closed today. We open again on Tuesday.",
-    dish ? `Mara: Oh, you are closed today? Sorry... I kept thinking about that ${dish} I had last time. I was cycling past and turned in without even checking the opening hours.` : "Mara: Oh, you are closed today? Sorry... I was cycling past and turned in without even checking the opening hours.",
-    "Player: No worries. Since you are here, come in and sit for a while. The kitchen is closed, but I have just made coffee.",
-    "Mara: Then I will take you up on that."
-  ],()=>{state.introIndex=null; startChat(); $("stage").classList.add("enter-room"); setTimeout(()=>$("stage").classList.remove("enter-room"),900);},"intro",state.introIndex ?? 0);
+    "(You open the wooden door. Mara is waiting outside.)",
+    "You: Hello! We are closed today. We open on Tuesday.",
+    dish ? `Mara: Oh, you are closed? Sorry! I was thinking about that lovely ${dish}. I cycled past and popped in without checking the hours.` : "Mara: Oh, you are closed? Sorry! I was cycling past and forgot to check the hours.",
+    "You: Come in anyway. No lunch today, but the coffee is fresh.",
+    "Mara: That sounds lovely."
+  ],()=>{startChat(); $("stage").classList.add("enter-room"); setTimeout(()=>$("stage").classList.remove("enter-room"),900);});
   save();
 }
 function startChat() {
@@ -711,11 +690,7 @@ function canFreeChat() {
 function updateChatInput() {
   const allowed=canFreeChat();
   $("replyForm").classList.toggle("hidden",!allowed);
-  $("replyInput").disabled = !allowed || pendingMaraReply;
-  $("replyInput").required = true;
-  const send = $("replyForm").querySelector("button");
-  send.disabled = !allowed || pendingMaraReply;
-  send.textContent = state.pendingChat ? "Retry" : "Send";
+  $("replyInput").disabled=!allowed;
 }
 function showChatLine() {
   if (sequence) return;
@@ -725,47 +700,28 @@ function showChatLine() {
   if (!theme || state.line>=theme.lines.length) {
     const lastTurn = state.maraTurns.at(-1);
     $("dialogueText").textContent = lastTurn?.day === state.day
-      ? `Mara: ${lastTurn.reply}` : (state.noteHistory?.at(-1)?.text || RETURN_OPENING.at(-1));
+      ? `Mara: ${lastTurn.reply}` : "What else would you like to share with Mara?";
     $("nextLine").disabled=true;
   } else {
     const line=theme.lines[state.line];
-    $("dialogueText").textContent=/^(\(|Player:|Mara:)/.test(line) ? line : `Mara: ${line}`;
+    $("dialogueText").textContent=/^(\(|You: |Mara: )/.test(line) ? line : `Mara: ${line}`;
     $("nextLine").disabled=state.line===theme.lines.length-1;
     $("nextLine").textContent="Continue";
     recordNote($("dialogueText").textContent, `theme-${state.day}-${state.theme}-${state.line}`);
     const key=`${state.day}-${state.theme}-${state.line}`;
     if (!state.dialogueHistory.some((entry) => entry.key===key)) state.dialogueHistory.push({key,day:state.day,text:line});
   }
-  if (canFreeChat() && state.lastChat?.day === state.day) {
-    $("dialogueText").textContent = `Mara: ${state.lastChat.reply}`;
-  }
-  if (canFreeChat() && state.pendingChat) {
-    $("replyInput").value = state.pendingChat.text;
-  } else {
-    $("replyInput").value = "";
-  }
 }
 function advanceChat() {
   if (sequence) {
     sequence.index++;
-    if (state.scriptedSequence) state.scriptedSequence.index = sequence.index;
     if(sequence.kind==="return") state.openingIndex=sequence.index;
-    if(sequence.kind==="intro") state.introIndex=sequence.index;
     if (sequence.index>=sequence.lines.length) {
       const done=sequence.done;
       sequence=null;
-      state.scriptedSequence=null;
       $("replyForm").classList.remove("hidden");
       done();
-    } else {
-      $("dialogueText").textContent=sequence.lines[sequence.index];
-      recordNote(sequence.lines[sequence.index],sequence.kind ? `${sequence.recordPrefix || `${sequence.kind}-${state.day}`}-${sequence.index}` : null);
-      if (sequence.kind === "return" && !THEMES[state.theme] && sequence.index === sequence.lines.length - 1) {
-        state.openingIndex = null;
-        sequence = null;
-        showChatLine();
-      }
-    }
+    } else { $("dialogueText").textContent=sequence.lines[sequence.index]; recordNote(sequence.lines[sequence.index],sequence.kind ? `${sequence.kind}-${state.day}-${sequence.index}` : null); }
     save();
     return;
   }
@@ -780,49 +736,40 @@ function advanceChat() {
   showChatLine();
   save();
 }
-function playSequence(lines, done, kind=null, index=0, activity=null) {
+function playSequence(lines, done, kind=null, index=0) {
   sequence={lines,index,done,kind};
-  if (kind === "switch" || kind === "end") {
-    const key = state.scriptedSequence?.key || `${kind}-${state.day}-${state.noteHistory?.length || 0}`;
-    state.scriptedSequence = {kind,index,activity,key};
-    sequence.recordPrefix = key;
-  }
   $("dialogue").classList.remove("hidden");
   $("replyForm").classList.add("hidden");
   $("nextLine").disabled=false;
   $("nextLine").textContent="Continue";
   $("dialogueText").textContent=lines[index];
-  recordNote(lines[index],kind ? `${sequence.recordPrefix || `${kind}-${state.day}`}-${index}` : null);
+  recordNote(lines[index],kind ? `${kind}-${state.day}-${index}` : null);
 }
-function switchActivity(activity, index=0) {
+function switchActivity(activity) {
   if (sequence || state.phase==="ended" || state.phase==="cooking") return;
   if (activity===state.activity) return;
   if (state.activity==="chat" && activity!=="chat") {
-    playSequence(["Player: I am stepping out to take care of a few things. I will be back soon.","Mara: Sure, I will stay here a little longer. See you in a bit."],() => enterActivity(activity),"switch",index,activity);
-    save();
+    playSequence(["You: I have an errand to run. Back soon.","Mara: All right. I will stay a little longer. See you soon."],() => enterActivity(activity));
   } else enterActivity(activity);
 }
-function endChatDay(index=0) {
-  playSequence(["Mara: It is seven already. I should head home. Thank you for having me; I really enjoyed our chat.","Player: Goodbye, Mara. See you next week."],endDay,"end",index);
-  save();
-}
 function enterActivity(activity) {
+  if(weeklyMode) { save();window.parent.WeeklyGame.route(activity==="shop"?"market":activity);return;}
   if (activity==="chat") return startChat();
   closeModal();
   state.activity=activity;
   state.phase="activity";
   renderScene();
-  showModal("activity", `<h2>${activity==="farm" ? "Gardening" : "Shopping"} · Coming Soon</h2><p>You can select this activity and switch freely. Its scene, transactions, and gardening connection are still pending.</p><div class="actions">${button("Continue the day","close",true)}${activitySwitchButton()}${button("Rest until tomorrow","next-day")}</div>`);
+  showModal("activity", `<h2>${activity==="farm" ? "Garden" : "Shop"} · A little outing</h2><p>Return to the cottage to visit the garden or shop.</p><div class="actions">${button("Continue the day","close",true)}${activitySwitchButton()}${button("Rest until tomorrow","next-day")}</div>`);
   save();
 }
 function activityChoice() {
-  showModal("activity-choice", `<h2>Where Next?</h2><div class="actions">${button("Gardening","switch-farm")}${button("Shopping","switch-shop")}${weekday()===7 ? button("Chat with Mara","switch-chat") : ""}${button("Back","close")}</div>`);
+  showModal("activity-choice", `<h2>Where next?</h2><div class="actions">${button("Garden","switch-farm")}${button("Shop","switch-shop")}${weekday()===7 ? button("Chat with Mara","switch-chat") : ""}${button("Back","close")}</div>`);
 }
 function syncMaraKnowledge(target=state) {
   target.knownFactIds ??= [];
   target.startedThemes ??= [];
   for(const entry of target.noteHistory||[]) {
-    if(!/^(玛拉：|（|Mara:|\()/.test(entry.text)) continue;
+    if(!/^(Mara: |\()/.test(entry.text)) continue;
     for(const item of entry.disclosures||[]) if(MARA_FACTS.some(f=>f.id===item.id) && entry.text.includes(item.quote) && !target.knownFactIds.includes(item.id)) target.knownFactIds.push(item.id);
     for(const fact of MARA_FACTS) {
       if(fact.pattern.test(entry.text) && !target.knownFactIds.includes(fact.id)) target.knownFactIds.push(fact.id);
@@ -830,9 +777,6 @@ function syncMaraKnowledge(target=state) {
     const match=entry.key?.match(/^theme-\d+-(\d+)-(\d+)$/);
     if(match) {
       const theme=Number(match[1]);
-      for (const id of THEME_FACT_IDS[theme]?.[Number(match[2])] || []) {
-        if (!target.knownFactIds.includes(id)) target.knownFactIds.push(id);
-      }
       if(!target.startedThemes.includes(theme)) target.startedThemes.push(theme);
       if(Number(match[2])>=THEMES[theme].lines.length-1 && !target.completed.includes(theme)) target.completed.push(theme);
     }
@@ -857,38 +801,38 @@ function notesModal(tab="info") {
   state.noteHistory ??= [];
   syncMaraKnowledge();
   const done=state.completed;
-  const field=(label,value,unlocked)=>`<p><strong>${label}</strong>　${unlocked ? escapeHTML(value) : "🔒 Locked"}</p>`;
+  const field=(label,value,unlocked)=>`<p><strong>${label}</strong>　${unlocked ? escapeHTML(value) : "🔒 Not yet discovered"}</p>`;
   let body="";
   if(tab==="info") {
-    body=field("Name","Mara",state.metMara)+field("Gender","Female",state.metMara)+field("Age","26 years old",state.metMara)+field("Height","167 cm",state.metMara);
-    for(const label of ["Occupation","Family","Background","Interests","Daily life"]) {
+    body=field("Name","Mara",state.metMara)+field("Gender","Female",state.metMara)+field("Age","26",state.metMara)+field("Height","",false);
+    for(const label of ["Work","Family","History","Hobbies","Everyday"]) {
       const facts=MARA_FACTS.filter(f=>f.field===label && state.knownFactIds.includes(f.id));
       body+=field(label,facts.map(f=>f.text).join("; "),facts.length>0);
     }
   }
-  if(tab==="progress") body=`<p>${done.length} / 4 conversations completed</p>`+THEMES.map((t,i)=>{
+  if(tab==="progress") body=`<p>Completed: ${done.length} / 4 conversations</p>`+THEMES.map((t,i)=>{
     const started=state.startedThemes.includes(i);
-    const status=done.includes(i)?"Completed":started?"Unlocked · In progress":"🔒 Locked";
+    const status=done.includes(i)?"Completed":started?"In progress":"🔒 Not yet discovered";
     const facts=MARA_FACTS.filter(f=>f.theme===i && state.knownFactIds.includes(f.id));
     return `<div class="note-entry ${started||done.includes(i)?"":"muted"}">${status} · ${escapeHTML(t.title)}${facts.length?`<p>${escapeHTML(facts.map(f=>f.text).join("; "))}</p>`:""}</div>`;
   }).join("");
   if(tab==="history") {
     const entries=state.noteHistory;
     const days=[...new Set(entries.map(e=>e.day))].sort((a,b)=>a-b);
-    body=days.map(day=>`<details class="archive"><summary>Sunday ${Math.ceil(day/7)}</summary>${entries.filter(e=>e.day===day).map(e=>`<p>${escapeHTML(e.text)}</p>`).join("")}</details>`).join("") || "<p>No conversations recorded yet.</p>";
-    if(state.legacyNotes) body+="<p class='muted'>Older records have been migrated. Replies that were never saved cannot be recovered.</p>";
+    body=days.map(day=>`<details class="archive"><summary>Sunday ${Math.ceil(day/7)}</summary>${entries.filter(e=>e.day===day).map(e=>`<p>${escapeHTML(e.text)}</p>`).join("")}</details>`).join("") || "<p>No conversations yet.</p>";
+    if(state.legacyNotes) body+="<p class='muted'>Your saved conversations have been restored.</p>";
   }
-  showModal("notes",`<div class="notebook"><nav class="note-tabs">${[["info","Profile"],["progress","Progress"],["history","History"]].map(([id,label])=>`<button data-action="notes-${id}" class="${tab===id?'primary':''}">${label}</button>`).join("")}</nav><h2>Mara's Visit Notes</h2>${body}<div class="actions">${button("Close notes","close")}</div></div>`);
+  showModal("notes",`<div class="notebook"><nav class="note-tabs">${[["info","About Mara"],["progress","Conversations"],["history","Our conversations"]].map(([id,label])=>`<button data-action="notes-${id}" class="${tab===id?'primary':''}">${label}</button>`).join("")}</nav><h2>Visits with Mara</h2>${body}<div class="actions">${button("Close notebook","close")}</div></div>`);
 }
 function maraContext() {
-  const query = state.replies.at(-1)?.text || "";
+  const query = $("replyInput").value.trim() || state.replies.at(-1)?.text || "";
   const weekStart = state.day - weekday() + 1;
-  const grams = [...new Set(query.toLowerCase().match(/[\p{Script=Han}]|[a-z0-9]+/gu) || [])];
-  const rank = (text) => grams.filter((word) => text.toLowerCase().includes(word)).length;
+  const grams = [...new Set(query.match(/[\p{Script=Han}]/gu) || [])];
+  const rank = (text) => grams.filter((word) => text.includes(word)).length;
   // Keep source messages intact. Retrieval changes what is sent, never the archive.
   const memories = state.replies.map(({day,text}, index) => ({
     id:"player-" + index, day, text, source:"player_statement",
-    kind:/打算|准备|想|计划|下周|明天|\b(plan|planning|want|going to|next week|tomorrow|will)\b/i.test(text) ? "plan" : "statement",
+    kind:/plan|going to|want to|next week|tomorrow/i.test(text) ? "plan" : "statement",
     score:rank(text)
   })).slice(0,-1);
   const relevant = memories.filter((item) => item.score >= 2)
@@ -898,16 +842,11 @@ function maraContext() {
     .sort((a,b) => a.day-b.day).map(({score,...item}) => item);
   const allOrders = state.events.filter((entry) => entry.customerId === "mara");
   let orders = allOrders;
-  if (/上周|\blast week\b/i.test(query)) orders = orders.filter((entry) => entry.day >= weekStart-7 && entry.day < weekStart);
-  if (/这周|本周|\bthis week\b/i.test(query)) orders = orders.filter((entry) => entry.day >= weekStart);
-  const weekdays = {一:1,二:2,三:3,四:4,五:5,六:6,日:7,天:7};
-  const dayMatch = query.match(/周([一二三四五六日天])/);
+  if (/last week/i.test(query)) orders = orders.filter((entry) => entry.day >= weekStart-7 && entry.day < weekStart);
+  if (/this week/i.test(query)) orders = orders.filter((entry) => entry.day >= weekStart);
+  const weekdays = {monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6,sunday:7};
+  const dayMatch = query.toLowerCase().match(/(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/);
   if (dayMatch) orders = orders.filter((entry) => ((entry.day-1)%7)+1 === weekdays[dayMatch[1]]);
-  const englishDay = query.toLowerCase().match(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
-  if (englishDay) {
-    const day = ["monday","tuesday","wednesday","thursday","friday","saturday","sunday"].indexOf(englishDay[1]) + 1;
-    orders = orders.filter((entry) => ((entry.day-1)%7)+1 === day);
-  }
   const describe = (entry) => entry ? {
     day:entry.day, dish:RECIPES.find(({id}) => id === entry.recipe)?.name,
     outcome:entry.outcome
@@ -915,11 +854,11 @@ function maraContext() {
   const week = state.events.filter((entry) => entry.day >= weekStart);
   return {
     day:state.day,
-    scene:{location:"At the window table inside the player's restaurant",clock:clockText(),activity:state.activity,
-      playerRole:"Restaurant owner who also gardens, hosting Mara at their own restaurant",maraRole:"Bicycle mechanic visiting on Sunday",
-      met:state.metMara,theme:THEMES[state.theme]?.title||"Free conversation",closedToday:true,
-      visible:["A coffee cup in front of Mara","Mara's blue bicycle outside the window"],
-      unknown:["How the player travels","The player's appearance","Actions and feelings the player has not shared"]},
+    scene:{location:"At the window table in the player's restaurant",clock:clockText(),activity:state.activity,
+      playerRole:"The restaurant owner and gardener, welcoming Mara",maraRole:"A bicycle mechanic visiting on Sunday; speak English",
+      met:state.metMara,theme:THEMES[state.theme]?.title||"A quiet conversation",closedToday:true,
+      visible:["Mara's cup of coffee","Mara's blue bicycle outside"],
+      unknown:["The player's transport","The player's appearance","Unshared player actions and feelings"]},
     completedThemes:state.completed.length,
     disclosedSettingIds:state.completed.map((index) => "theme-" + index),
     knownFacts:MARA_FACTS.filter(f=>(state.knownFactIds||[]).includes(f.id)).map(f=>f.text),
@@ -937,78 +876,87 @@ function maraContext() {
 
 let pendingMaraReply = false;
 const maraChatErrors = {
-  save_conflict: "This slot changed in another window. Reload to continue",
-  save_failed: "The game could not save your progress",
-  file: "Start the game with launch-restaurant.vbs",
-  missing_key: "Save your API key in Mara Chat Settings on the main menu",
+  file: "Live chat needs the optional local chat service",
+  missing_key: "Add your API key in Mara chat settings",
   deepseek_401: "DeepSeek rejected the API key (401)",
-  deepseek_402: "The DeepSeek account has insufficient credit (402)",
-  deepseek_429: "Too many requests to DeepSeek (429)",
-  network: "The local service could not connect to DeepSeek",
-  timeout: "The request to DeepSeek timed out",
-  empty_reply: "DeepSeek returned an empty reply after one automatic retry",
-  reply_format: "DeepSeek returned dialogue in an unsupported format after one automatic retry",
-  reply_truncated: "DeepSeek's reply was cut off after one automatic retry",
-  invalid_response: "The chat service returned an unreadable response",
-  invalid_request: "The chat request was invalid",
-  backend: "Cannot reach the chat service. Restart with launch-restaurant.vbs"
+  deepseek_402: "Insufficient DeepSeek balance (402)",
+  deepseek_429: "Too many DeepSeek requests (429)",
+  network: "Could not connect to DeepSeek",
+  timeout: "The chat request timed out",
+  empty_reply: "DeepSeek returned an empty reply",
+  backend: "Chat server unavailable. Restart the game using Start-Little-Garden.command",
+  busy: "Mara is still answering another message. Please try again",
+  reply_format: "The reply could not be read. Please try again",
+  reply_truncated: "The reply was incomplete. Please try again",
+  invalid_response: "The chat service returned an invalid reply"
 };
-$("replyForm").onsubmit = async (event) => {
+$("replyForm").onsubmit=async (event) => {
   event.preventDefault();
   if (!canFreeChat() || pendingMaraReply) return;
-  const text = $("replyInput").value.trim();
+  const text=$("replyInput").value.trim();
   if (!text) return;
-  const slot = activeSlot;
-  const previous = state.pendingChat;
-  let pending = previous;
+  const activeSave = state;
+  const day = state.day;
+  const send = $("replyForm").querySelector("button");
+  const history = state.maraTurns.slice(-6).flatMap((turn) => [
+    {role:"user",content:turn.text}, {role:"assistant",content:turn.reply}
+  ]);
+  state.replies.push({day,text});
+  recordNote(`You: ${text}`);
+  $("replyInput").value="";
+  save();
   pendingMaraReply = true;
-  updateChatInput();
-  hint("Mara is thinking...",25);
-  const record = slots.get(slot);
+  send.disabled = true;
+  hint("Mara is thinking…",12);
+  let reply;
+  let disclosures=[];
+  let error = "file";
   try {
-    // Reconcile a reply that committed before a browser timeout before editing.
-    let current = await gameRequest("/api/save/read", {mode:MODE,slot});
-    const edited = previous && text !== previous.text;
-    if (edited && current.state?.lastChat?.id === previous.id) {
-      const saved = JSON.stringify(current.state);
-      Object.assign(record, current, {saved,latest:saved,conflict:false,failed:false});
-      state = normalizeSave(current.state);
-      record.state = state;
+    if (location.protocol !== "file:") {
+      error = "backend";
+      const response = await fetch("/api/mara/chat", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({message:text,history,context:maraContext()}),
+        signal:AbortSignal.timeout(30000)
+      });
+      const result = await response.json();
+      if (response.ok) {reply=result.reply;disclosures=Array.isArray(result.disclosures)?result.disclosures:[];}
+      error = result.error || error;
     }
-    if (!previous || edited) {
-      state.replies.push({day:state.day,text});
-      recordNote(`Player: ${text}`);
-      state.pendingChat = {id:crypto.randomUUID(), day:state.day, text, context:maraContext()};
-    }
-    pending = state.pendingChat;
-    if (current.state?.lastChat?.id !== pending.id) {
-      await saveSnapshot(slot, state);
-      if (record.conflict) throw new Error("save_conflict");
-      if (record.saved !== record.latest) throw new Error("save_failed");
-      current = await gameRequest("/api/mara/chat", {mode:MODE,slot,id:pending.id});
-    }
-    const saved = JSON.stringify(current.state);
-    Object.assign(record, current, {saved,latest:saved,conflict:false,failed:false});
-    state = normalizeSave(current.state);
-    record.state = state;
-    $("dialogueText").textContent = `Mara: ${state.lastChat.reply}`;
-    $("replyInput").value = "";
-    $("friendshipValue").textContent = `Friendship ${state.completed.length} / 4`;
-    hint(current.backupFailed ? "Reply saved; automatic backup failed." : "Reply saved.");
-  } catch (error) {
-    const reason = maraChatErrors[error.message] ||
-      (/^deepseek_\d+$/.test(error.message) ? "DeepSeek request failed (HTTP " + error.message.slice(9) + ")" :
-        error.name === "TimeoutError" ? maraChatErrors.timeout : maraChatErrors.backend);
-    hint(`${reason}. Click Retry to send again.`,12);
-    $("replyInput").value = pending?.text || text;
+  } catch (failure) {
+    if (failure.name === "TimeoutError") error = "timeout";
   } finally {
     pendingMaraReply = false;
-    updateChatInput();
+    send.disabled = false;
   }
+  if (state !== activeSave || state.day !== day || state.phase !== "chat" || sequence || modalType === "home") return;
+  if (typeof reply === "string" && reply.trim()) {
+    state.maraTurns.push({day,text,reply});
+    save();
+    hint("Reply saved.");
+  } else {
+    const reason = maraChatErrors[error] || `Chat service error (${error})`;
+    $("replyInput").value=text;
+    hint(`${reason}. Your message is saved. Check Chat connection and try again.`,12);
+    return;
+  }
+  $("dialogueText").textContent = `Mara: ${reply}`;
+  recordNote(`Mara: ${reply}`);
+  for(const item of disclosures) {
+    if(MARA_FACTS.some(f=>f.id===item.id) && typeof item.quote==="string" && item.quote.length>=4 && reply.includes(item.quote)) {
+      if(!state.knownFactIds.includes(item.id)) state.knownFactIds.push(item.id);
+      state.noteHistory.at(-1).disclosures ??= [];
+      state.noteHistory.at(-1).disclosures.push(item);
+    }
+  }
+  syncMaraKnowledge();
+  $("friendshipValue").textContent=`Friendship ${state.completed.length} / 4`;
+  save();
 };
 
 function showTodos() {
-  showModal("todos", `<h2>Help & Pending Features</h2><p class="muted">The following features are awaiting settings or assets.</p><ul class="todo-list">${TODO_ITEMS.map((item) => `<li>${item}</li>`).join("")}</ul><p>Click the board to choose ingredients. Tap Space to chop and cook. Hold food for about 0.2 seconds to drag it. Chop all ingredients before moving them into the pan together. Plate the food, then drag it to the first customer.</p><div class="actions">${button("Back","return-from-todos")}</div>`);
+  showModal("todos", `<h2>How to play</h2><p class="muted">A little guide to life in the village.</p><ul class="todo-list">${TODO_ITEMS.map((item) => `<li>${item}</li>`).join("")}</ul><p>Choose ingredients at the board. Tap Space to chop and cook. Hold food briefly to drag it. Chop everything before adding it to the pan, then plate and serve the first customer.</p><div class="actions">${button("Back","return-from-todos")}</div>`);
 }
 $("modalContent").addEventListener("click",(event) => {
   const action=event.target.closest("[data-action]")?.dataset.action;
@@ -1019,7 +967,6 @@ $("activityNav").addEventListener("click",(event) => {
   if (action) handleAction(action);
 });
 function handleAction(action) {
-  if (pendingMaraReply) return;
   for(const [prefix,fn] of [["choose-slot-",i=>chooseSlot(i)],["new-confirm-",i=>finishSlot(i)],["load-slot-",i=>{save();cancelDrag();sequence=null;activeSlot=i;handleAction("resume");}]]) {
     if(action.startsWith(prefix)) {const i=Number(action.slice(prefix.length));if([1,2,3].includes(i))fn(i);return;}
   }
@@ -1036,12 +983,7 @@ function handleAction(action) {
       if (state.phase==="morning") morning();
       if (state.phase==="ended") endDay();
       if (state.phase==="intro") startIntro();
-      if (state.phase==="chat") {
-        syncMaraKnowledge();
-        if (state.scriptedSequence?.kind === "switch") switchActivity(state.scriptedSequence.activity,state.scriptedSequence.index);
-        else if (state.scriptedSequence?.kind === "end") endChatDay(state.scriptedSequence.index);
-        else resumeChat();
-      }
+      if (state.phase==="chat") {syncMaraKnowledge();resumeChat();}
       if (state.phase==="cooking" && !state.config) showConfig();
     },
     "api-settings":apiSettings, open:showConfig, morning, "next-day":nextDay, "end-day":endDay,
@@ -1055,43 +997,21 @@ function handleAction(action) {
 $("modalClose").onclick=closeModal;
 $("board").onclick=()=>{selectedStation="board";updateWork();ingredientModal();};
 $("pan").onclick=selectPan;
-$("plate").onclick=()=>{ selectedStation="plate"; updateWork(); $("plate").classList.add("selected"); hint("Drag cooked food onto the plate, then drag it to the first customer."); };
+$("plate").onclick=()=>{ selectedStation="plate"; updateWork(); $("plate").classList.add("selected"); hint("Drag your dish onto a plate, then serve the first customer."); };
 $("recipeButton").onclick=()=>recipeModal();
 $("notesButton").onclick=()=>notesModal();
 $("nextLine").onclick=advanceChat;
 $("homeButton").onclick=showHome;
 $("sceneHomeButton").onclick=showHome;
 $("todoButton").onclick=showTodos;
-$("musicButton").onclick=()=>hint("Background music is awaiting an audio file.",4);
-$("restButton").onclick=()=>{ if (state && !pendingMaraReply) nextDay(); };
+$("musicButton").onclick=()=>window.parent.GameAudio?.toggle();
+for(const event of ["pointerdown","keydown"])document.addEventListener(event,()=>window.parent.GameAudio?.unlock(),{capture:true});
+$("restButton").onclick=()=>{ if (state) nextDay(); };
 document.addEventListener("dragstart",(event) => event.preventDefault());
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) save();
-});
-addEventListener("beforeunload", (event) => {
-  if ([...slots.values()].some(record => record.failed && record.latest !== record.saved)) {
-    event.preventDefault();
-    event.returnValue = "";
-  }
-});
-addEventListener("pagehide", () => {
-  if (!state || !activeSlot || pendingMaraReply) return;
-  const record = slots.get(activeSlot);
-  if (!record || record.conflict) return;
-  const snapshot = JSON.stringify(state);
-  if (record.saved === snapshot) return;
-  const flush = () => {
-    const body = JSON.stringify({mode:MODE,slot:activeSlot,revision:record.revision,state:JSON.parse(snapshot)});
-    fetch("/api/save/write", {
-      method:"POST", headers:{"Content-Type":"application/json"}, body,
-      keepalive:new Blob([body]).size < 60_000
-    }).catch(() => {});
-  };
-  if (record.inFlight) void record.inFlight.then(flush);
-  else flush();
-});
+addEventListener("beforeunload",save);
 
 function tickCooking(dt) {
+  if(weeklyMode && window.parent.WeeklyGame.activity==="tutorial") { state.seconds=0;state.remaining=17; }
   for (const customer of state.queue) {
     customer.move=Math.max(0,customer.move-dt);
     if (customer.exit>0) customer.exit=Math.max(0,customer.exit-dt);
@@ -1103,7 +1023,7 @@ function tickCooking(dt) {
     state.remaining=Math.max(0,state.remaining-dt);
     if (state.remaining<=0) resolveOrder(false,"timed_out");
   }
-  if (state.work && performance.now()-lastWorkInput>250) state.progress=Math.max(0,state.progress-state.config.decay*dt);
+  if (state.work) state.progress=Math.max(0,state.progress-state.config.decay*dt);
   state.spawnElapsed+=dt;
   if (state.spawnElapsed>=state.config.spawn) { addCustomer(); state.spawnElapsed=0; }
   assignOrder();
@@ -1114,16 +1034,16 @@ function tickCooking(dt) {
 function frame(now) {
   const dt=Math.min((now-lastFrame)/1000,.1);
   lastFrame=now;
-  if (state) {
+  if (state && (!weeklyMode || ["restaurant","social","tutorial"].includes(window.parent.WeeklyGame?.activity))) {
     if (down && !drag && now-down.time>=220) startDrag();
-    const paused=Boolean(modalType) || document.hidden || Boolean(sequence) || pendingMaraReply;
+    const paused=Boolean(window.parent.WeeklyGame?.transitioning) || Boolean(modalType) || document.hidden || Boolean(sequence);
     if (!paused && ["cooking","chat","activity"].includes(state.phase)) {
       state.seconds+=dt;
       if (state.phase==="cooking") tickCooking(dt);
       else if (state.seconds>=180) {
         state.seconds=180;
         if (state.activity==="chat") {
-          endChatDay();
+          playSequence(["Mara: Seven already! Time to head home. Thank you for a lovely afternoon.","You: Bye, Mara. See you next week."],endDay);
         } else endDay();
       }
     }
@@ -1141,30 +1061,22 @@ async function preloadAssets() {
     ...RECIPES.map((recipe) => `dish-${recipe.id}`),
     ...customerTypes.flatMap((type) => ["idle","blink","happy","sad"].map((status) => `${type}-${status}`))];
   const failed=[];
-  showModal("loading","<h2>Getting the Restaurant Ready</h2><p>Loading characters and ingredients...</p>");
+  showModal("loading","<h2>Getting the kitchen ready</h2><p>Loading neighbors and ingredients…</p>");
   await Promise.all(names.map((name) => new Promise((resolve) => {
     const image=new Image();
     image.onload=resolve;
     image.onerror=()=>{ failed.push(name); resolve(); };
     image.src=asset(name);
   })));
-  if (failed.length) {
-    showModal("assets",`<h2>Some Assets Could Not Load</h2><p>${failed.map(escapeHTML).join(", ")}</p><p>Keep the assets folder alongside the game page.</p>`);
-  } else if (offlineFile) {
-    showModal("offline", "<h2>Start with the Launcher</h2><p>Double-click launch-restaurant.vbs to start the local game service.</p>");
-  } else {
-    try {
-      await loadSlots();
-      showHome();
-      const health = await fetch("/api/health").then(response => response.json());
-      if (health.recovered) $("saveStatus").textContent = "Damaged save detected. Restored the latest backup.";
-      if (health.legacySaveConflict) {
-        showModal("save-location", `<h2>Two Save Locations Found</h2><p>This game is using its own data/saves.sqlite3. Different older saves also exist in the Windows user data folder. Both copies have been kept.</p><p>No older slots have been copied over your current progress.</p><div class="actions">${button("Continue with this game's saves","home",true)}</div>`);
-      }
-    } catch {
-      showModal("offline","<h2>Could Not Read Local Saves</h2><p>Restart the game using launch-restaurant.vbs.</p>");
-    }
-  }
+  if (failed.length && !weeklyMode) {
+    showModal("assets",`<h2>Some images could not load</h2><p>${failed.map(escapeHTML).join(", ")}</p><p>Please reload the page to try again.</p>`);
+  } else if (weeklyMode) { document.body.classList.add("weekly-embedded"); weeklyReady=true; if(weeklyStartPending) startWeeklyRestaurant(); }
+  else showHome();
 }
 preloadAssets();
 requestAnimationFrame(frame);
+
+window.weeklyPause=()=>{save();};
+
+const kitchenSounds=Object.fromEntries(['chop','fry','egg'].map(k=>[k,new Audio('../assets/audio/'+k+'.wav')]));
+function kitchenSound(key){const sound=kitchenSounds[key];sound.volume=.32;sound.currentTime=0;sound.play().catch(()=>{});}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gesture Garden · Village Kitchen</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="viewport">
+    <div id="stage">
+      <img id="background" class="scene" src="assets/kitchen.png" alt="A warm country kitchen">
+      <div id="customers"></div>
+      <img id="counter" class="scene" src="assets/kitchen.png" alt="">
+      <img id="mara" class="scene hidden" src="assets/mara.png" alt="Mara by the window">
+      <img id="maraBlink" class="scene hidden" src="assets/mara-blink.png" alt="">
+      <div id="order"><img id="orderImage" alt=""><strong id="orderName">Waiting to open</strong><span id="remaining"></span><div id="orderTrack"><i></i></div></div>
+      <button id="recipeButton" class="hotspot" aria-label="View recipes" title="Recipes · Pauses the clock">Recipes</button>
+      <div id="friendship" class="hidden"><strong>Mara</strong><span id="friendshipValue"></span><button id="notesButton">Visit notes</button><button id="chatConnectionButton" type="button">Chat connection</button></div>
+      <div id="topControls"><button id="musicButton" title="Background music" aria-label="Background music">♫̸</button><button id="restButton" title="Rest until tomorrow">🛏</button><span id="clock"></span></div>
+      <div id="workstations">
+        <button id="board" class="hotspot station" aria-label="Chopping board" title="Choose ingredients or chop"><svg class="utensil-outline" aria-hidden="true"><path d="M 4 84 L 48 8 Q 52 4 62 4 L 310 4 Q 330 4 328 20 L 299 104 Q 294 115 273 115 L 16 115 Q 4 115 4 104 Z"/></svg></button>
+        <button id="pan" class="hotspot station" aria-label="Pan" title="Select the pan and press Space to cook"><svg class="utensil-outline" aria-hidden="true"><path d="M 14 38 C 15 5 161 -4 226 26 L 274 4 Q 309 -7 318 6 Q 322 17 300 21 L 239 37 C 248 46 239 52 233 56 L 219 94 Q 208 113 133 114 Q 47 115 29 90 L 22 59 Q 7 55 14 38 Z"/></svg></button>
+        <button id="plate" class="hotspot station" aria-label="Plate" title="Drag cooked food to the plate"><svg class="utensil-outline" aria-hidden="true"><path d="M 3 35 C 3 -8 181 -8 185 35 L 185 99 C 176 148 12 148 3 99 Z"/></svg></button>
+        <div id="trash" class="station" role="img" aria-label="Waste bin"><img class="trash-open" src="assets/trash-open.png" alt="Open food waste bin"><span>Release to discard</span></div>
+        <div id="foods"></div>
+        <div id="progressPanel" class="hidden"><strong id="progressLabel"></strong><progress id="workProgress" max="100" value="0"></progress><small>Tap Space repeatedly · Progress falls when you stop</small></div>
+      </div>
+      <div id="dialogue" class="hidden"><div id="dialogueText"></div><button id="nextLine">Continue</button><form id="replyForm"><input id="replyInput" maxlength="400" placeholder="What would you like to tell Mara?" aria-label="Your reply"><button>Send</button></form></div>
+      <button id="sceneHomeButton" aria-label="Back to the start"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 14 16 5l11 9v13h-8v-8h-6v8H5Z"/></svg><span class="tooltip">Back to the start</span></button>
+      <nav id="activityNav" class="hidden"></nav>
+      <div id="hint" role="status"></div>
+      <div id="modal" class="hidden"><section id="modalCard" role="dialog" aria-modal="true"><button id="modalClose" class="hidden" aria-label="Close">×</button><div id="modalContent"></div></section></div>
+    </div>
+  </main>
+  <footer><span>Gesture Garden</span><span id="saveStatus">Village Kitchen</span><button id="homeButton">Back to the start</button><button id="todoButton">How to play</button></footer>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
