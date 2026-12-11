@@ -106,3 +106,13 @@ assert.match(el('modalContent').innerHTML,/All out of ingredients/);
 run('handleAction("confirm-service-end")');
 assert.equal(finished,finishedBeforeShortage+1);
 console.log('PASS: first dinner and ingredient shortage require notice confirmation before leaving.');
+
+run('state=freshState(7);notesModal()');
+for(const category of ['Work','Everyday','History','Family']) {
+ assert.equal(el('modalContent').innerHTML.split('<strong>'+category+'</strong>').length-1,1);
+}
+run('state.knownFactIds=["apprentice","return"];notesModal()');
+assert.match(el('modalContent').innerHTML,/Left at seventeen/);
+assert.match(el('modalContent').innerHTML,/Returned when/);
+assert.doesNotMatch(el('modalContent').innerHTML,/Earned one puncture/);
+console.log('PASS: one row per profile category, preserving unlocked facts and hiding undiscovered facts.');

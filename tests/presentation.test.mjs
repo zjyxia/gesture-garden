@@ -81,3 +81,13 @@ assert.equal(newest.translate('Well done!'),'干得好！');
 assert.equal(newest.translate('You’ve successfully cooked your first meal!'),'你成功完成了第一次烹饪！');
 assert.equal(newest.translate('All out of ingredients'),'食材已经清空了');
 assert.equal(newest.translate('That’s all for today. Stock up on ingredients tomorrow.'),'今天的营业结束，明天去准备些食材吧');
+
+newest.setLanguage('zh');
+assert.equal(newest.translateRecord('You: 去河边散步'),'你：去河边散步');
+assert.equal(newest.translateRecord('Mara: 河边散步挺好。'),'玛拉：河边散步挺好。');
+newest.setLanguage('en');
+assert.equal(newest.translateRecord('You: 去河边散步'),'You: 去河边散步');
+assert.equal(newest.translateRecord('玛拉：河边散步挺好。'),'Mara: 河边散步挺好。');
+assert.match(read('css/update.css'),/#saveSlots\{order:9\}/);
+assert.match(read('css/update.css'),/#multiRest \.control-label\{display:none\}/);
+console.log('PASS: bilingual transcript speaker labels and menu/calendar presentation rules.');

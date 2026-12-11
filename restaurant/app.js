@@ -826,8 +826,10 @@ function notesModal(tab="info") {
   if(tab==="info") {
     body=field("Name","Mara",state.metMara)
       +field("Gender","Female",true)+field("Age","26",true)+field("Height","167 cm",true);
-    for(const fact of MARA_FACTS){
-      body+=field(fact.field,fact.text,state.knownFactIds.includes(fact.id));
+    for(const category of new Set(MARA_FACTS.map(f=>f.field))){
+      const facts=MARA_FACTS.filter(f=>f.field===category);
+      const known=[...new Set(facts.filter(f=>state.knownFactIds.includes(f.id)).map(f=>f.text))];
+      body+=field(category,known.join("; "),known.length>0);
     }
   }
   if(tab==="progress") body=`<p>Completed: ${done.length} / 4 conversations</p>`+THEMES.map((t,i)=>{

@@ -4,7 +4,6 @@
   let language = 'en';
   try { language = localStorage.getItem(storageKey) === 'zh' ? 'zh' : 'en'; } catch {}
   const words = {
-    'Rest':'休息', 'End game':'结束游戏', 'Menu':'菜单',
     'Little Garden':'小小田园', 'Grow by Hand':'手作田园', 'Gesture Garden':'手作田园',
     'A NEW BEGINNING':'新的开始', 'A few seeds. A warm kitchen. A village to call home.':'几粒种子，一间温暖的厨房，一个可以安家的村庄。',
     'Start a new game':'开始新游戏', 'Continue your game':'继续游戏', 'Save slots':'存档槽位',
@@ -39,7 +38,7 @@
     'A knock at the door':'一阵敲门声', 'You hear a knock. A woman in a blue work jacket is waiting outside.':'你听见敲门声。一位穿着蓝色工装的女士正在门外等候。',
     'The Day Is Done':'今天辛苦了', 'That’s enough work for today. Time to get some rest.':'今天的活儿就做到这里吧，该好好休息了。',
     'Sure':'好', 'Confirm':'确定', 'Cancel':'取消', 'Maybe later':'稍后', 'Yes':'是', 'No':'否',
-    'Pause':'暂停', 'Paused':'已暂停', 'Return to game':'返回游戏', 'Save':'保存', 'Load':'加载', 'End game':'结束游戏', 'End the game':'结束游戏', 'Restart':'重新开始',
+    'Menu':'菜单', 'Pause':'暂停', 'Paused':'已暂停', 'Return to game':'返回游戏', 'Save':'保存', 'Load':'加载', 'End game':'结束游戏', 'End the game':'结束游戏', 'Restart':'重新开始',
     'Language':'语言', 'Start again?':'重新开始吗？', 'Start a new game from the beginning?':'要从第一天重新开始吗？',
     'Saved games':'游戏存档', 'Loading slots…':'正在读取存档……', 'Empty slot':'空槽位', 'Unreadable save':'存档无法读取', 'Overwrite':'覆盖', 'Close':'关闭',
     'Could not access saved games. Start the game with its launcher and try again.':'无法读取存档。请通过游戏启动器启动后重试。',
@@ -203,11 +202,11 @@
     'Confirm ingredients':'✓','Continue the order':'▶','Continue the day':'▶','Chat with Mara':'☏',
     'Garden':'♧','Shop':'♜','Close for today':'☾','End & open diary':'⏻','Keep playing':'▶',
     'Save & return to start':'▣','Background music':'♫','Pause background music':'♫','Play background music':'♫',
-    'Rest until tomorrow':'☾','Rest for several days':'▦','Pause':'Ⅱ'
+    'Menu':'☰','Rest until tomorrow':'☾','Rest for several days':'▦','Pause':'Ⅱ'
   };
   const controlLabels={
     notesButton:'Visit notes',chatConnectionButton:'Chat connection',nextLine:'Continue',
-    returnHub:'Village map',skipDay:'Rest',
+    returnHub:'Village map',skipDay:'Rest until tomorrow',multiRest:'Rest for several days',
     saveSlots:'Menu',recipeButton:'Recipes',btnConsent:'Agree & Start Camera',
     btnBack:'Village map',btnReplay:'Play Again',sceneNext:'Continue'
   };
@@ -235,7 +234,7 @@
       element.dataset.controlLabel=label;
     }
     element.title=label;element.setAttribute('aria-label',label);
-    element.classList.toggle('compact-control',['sceneNext','nextLine','modalClose','btnSeedMenuClose','sceneHomeButton','musicButton','restButton'].includes(element.id));
+    element.classList.toggle('compact-control',['multiRest','sceneNext','nextLine','modalClose','btnSeedMenuClose','sceneHomeButton','musicButton','restButton'].includes(element.id));
   }
   let phrasePairs = Object.entries(words).sort((a,b)=>b[0].length-a[0].length);
   const translationCache=new Map();
@@ -272,13 +271,19 @@
     translationCache.set(value,output);return output;
   }
   const originals=new WeakMap();
+  // Translate authored lines fully; preserve free chat while localizing speaker labels.
+  function translateRecord(value) {
+    if(words[value.trim()])return translate(value);
+    if(language==='zh')return value.replace(/^You:\s*/, '你：').replace(/^Mara:\s*/, '玛拉：');
+    return value.replace(/^你[：:]\s*/, 'You: ').replace(/^玛拉[：:]\s*/, 'Mara: ');
+  }
   const attributes=new WeakMap();
   function textNode(node) {
     if(!node.parentElement || node.parentElement.closest('script,style,[data-no-translate],input,textarea'))return;
     const previous=originals.get(node);
     const original=previous && node.nodeValue===previous.output ? previous.original : node.nodeValue;
     const recorded=node.parentElement.closest('[data-dialogue-record]');
-    const output=recorded&&!words[original.trim()]?original:translate(original);
+    const output=recorded ? translateRecord(original) : translate(original);
     if(node.nodeValue!==output)node.nodeValue=output;
     originals.set(node,{original,output});
   }
@@ -343,7 +348,7 @@
     if(element.textContent!==output)element.textContent=output;
     if(element.firstChild?.nodeType===3)originals.set(element.firstChild,{original:source,output});
   }
-  window.GameUI={setText,translate,setLanguage,refresh,get language(){return language;},addTranslations(values){Object.assign(words,values);translationCache.clear();phrasePairs=Object.entries(words).sort((a,b)=>b[0].length-a[0].length);refresh();}};
+  window.GameUI={setText,translate,translateRecord,setLanguage,refresh,get language(){return language;},addTranslations(values){Object.assign(words,values);translationCache.clear();phrasePairs=Object.entries(words).sort((a,b)=>b[0].length-a[0].length);refresh();}};
   window.addEventListener('storage',event=>{if(event.key===storageKey)setLanguage(event.newValue);});
   function start(){
     const style=document.createElement('style');
@@ -403,4 +408,3 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
-
