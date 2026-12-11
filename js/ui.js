@@ -4,6 +4,7 @@
   let language = 'en';
   try { language = localStorage.getItem(storageKey) === 'zh' ? 'zh' : 'en'; } catch {}
   const words = {
+    'Rest':'休息', 'End game':'结束游戏', 'Menu':'菜单',
     'Little Garden':'小小田园', 'Grow by Hand':'手作田园', 'Gesture Garden':'手作田园',
     'A NEW BEGINNING':'新的开始', 'A few seeds. A warm kitchen. A village to call home.':'几粒种子，一间温暖的厨房，一个可以安家的村庄。',
     'Start a new game':'开始新游戏', 'Continue your game':'继续游戏', 'Save slots':'存档槽位',
@@ -206,8 +207,8 @@
   };
   const controlLabels={
     notesButton:'Visit notes',chatConnectionButton:'Chat connection',nextLine:'Continue',
-    returnHub:'Village map',skipDay:'Rest until tomorrow',multiRest:'Rest for several days',
-    saveSlots:'Pause',recipeButton:'Recipes',btnConsent:'Agree & Start Camera',
+    returnHub:'Village map',skipDay:'Rest',
+    saveSlots:'Menu',recipeButton:'Recipes',btnConsent:'Agree & Start Camera',
     btnBack:'Village map',btnReplay:'Play Again',sceneNext:'Continue'
   };
   function controlPresentation(element){
@@ -402,3 +403,4 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
+

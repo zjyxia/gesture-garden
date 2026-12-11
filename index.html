@@ -25,10 +25,9 @@
       <span title="Corn seeds">🌿 <b id="countCornSeed">3</b></span>
     </div>
     <div class="schedule-card" id="todayPlan"></div><div class="schedule-card" id="tomorrowPlan"></div><time id="gameClock">10:00</time><button class="global-music-toggle" id="globalMusic" title="Background music" type="button" aria-label="Play background music" aria-pressed="false" hidden>♫</button>
-    <button class="skip-button" id="skipDay" type="button" title="Rest until tomorrow" aria-label="Rest until tomorrow">🛏</button>
-    <button hidden id="endGame" class="end-game-button" type="button" title="End the game" aria-label="End the game">⏻</button>
-    <button id="multiRest" title="Rest for several days" aria-label="Rest for several days">🗓</button>
-    <button id="saveSlots" title="Pause" aria-label="Pause">Ⅱ</button>
+    <button class="skip-button" id="skipDay" type="button" title="Rest" aria-label="Rest">Rest</button>
+    <button id="endGame" class="end-game-button" type="button" title="End game" aria-label="End game">End game</button>
+    <button id="multiRest" title="Rest for several days" aria-label="Monday">Monday</button>
   </header>
 
   <main class="weekly-stage">
@@ -62,6 +61,7 @@
       </div>
     </section>
   </main>
+  <div class="game-menu-access"><button id="saveSlots" type="button" title="Menu" aria-label="Menu">Menu</button></div>
   <div class="save-status" id="saveStatus" role="status" aria-live="polite">Progress saves on this browser.</div>
   <section id="cinematic" class="cinematic" role="dialog" aria-modal="true" aria-label="Story scene" hidden></section>
   <section id="endPanel" class="end-panel" role="dialog" aria-modal="true" aria-label="My village diary" hidden></section>
@@ -71,3 +71,4 @@
   <script src="./js/viewport.js"></script>
 </body>
 </html>
+

@@ -1,4 +1,4 @@
-import {DAYS,weekday,isBusiness,freshState,hydrate,nextDay,canEnter} from './campaign.mjs';
+import {CLOCK_STEP_SECONDS,CLOCK_STEP_MINUTES,DAY_START_MINUTES,DAY_DURATION_SECONDS,DAYS,weekday,isBusiness,freshState,hydrate,nextDay,canEnter} from './campaign.mjs';
 import { createGameAudio } from './audio.mjs';
 const gameAudio=createGameAudio(window,document);window.GameAudio=gameAudio;
 const STORAGE_KEY='little-garden-story-v2';
@@ -320,13 +320,16 @@ function firstMaraPending(){
  return state.day===7&&!state.friendship?.doorIntroSeen&&!state.friendship?.metMara;
 }
 function clockLabel(){
- const minutes=600+Math.floor((state.elapsed||0)/10)*30;
+ const minutes=DAY_START_MINUTES+Math.floor((state.elapsed||0)/CLOCK_STEP_SECONDS)*CLOCK_STEP_MINUTES;
  return `${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`;
 }
 function updateSchedule(){
  const plan=day=>weekday(day)===7?'Mara · Garden · Shop':isBusiness(day)?'Kitchen':'Garden · Shop';
  if(scheduleDay!==state.day){
  scheduleDay=state.day;
+ const dayName=DAYS[weekday(state.day)-1];
+ if(window.GameUI)window.GameUI.setText($('multiRest'),dayName);else $('multiRest').textContent=dayName;
+ $('multiRest').setAttribute('aria-label',window.GameUI?.translate(dayName)||dayName);
  $('todayPlan').innerHTML=`<small>Today</small><strong>${DAYS[weekday(state.day)-1]}</strong><span>${plan(state.day)}</span>`;
  $('tomorrowPlan').innerHTML=`<small>Tomorrow</small><strong>${DAYS[weekday(state.day+1)-1]}</strong><span>${plan(state.day+1)}</span>`;
  }
@@ -450,13 +453,15 @@ function dayFinished(){
 $('saveSlots').onclick=pauseMenu;
 $('multiRest').onclick=restCalendar;
 let lastClockTick=performance.now(),lastClockSave=0;
+// Background tabs may suspend animation frames: discard the hidden interval on return.
+document.addEventListener('visibilitychange',()=>{lastClockTick=performance.now();});
 function tickDay(now){
  const delta=Math.max(0,(now-lastClockTick)/1000);lastClockTick=now;
  const childPaused=['restaurant','tutorial','social'].includes(activity)&&kitchenFrame.contentWindow.weeklyClockPaused?.();
  if(!document.hidden&&!transitioning&&$('endPanel').hidden&&$('gameDialog').hidden&&!childPaused){
-  state.elapsed=Math.min(180,(state.elapsed||0)+delta);
+  state.elapsed=Math.min(DAY_DURATION_SECONDS,(state.elapsed||0)+delta);
   updateSchedule();
-  if(state.elapsed>=180)dayFinished();
+  if(state.elapsed>=DAY_DURATION_SECONDS)dayFinished();
   if(now-lastClockSave>5000){captureProgress();save();lastClockSave=now;}
  }
  requestAnimationFrame(tickDay);
@@ -490,3 +495,4 @@ function pauseMenu(){
   }
  });
 }
+

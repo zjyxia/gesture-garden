@@ -1,3 +1,8 @@
+// One active real-time step advances the village clock by half an hour.
+export const CLOCK_STEP_SECONDS=10;
+export const CLOCK_STEP_MINUTES=30;
+export const DAY_START_MINUTES=10*60;
+export const DAY_DURATION_SECONDS=(19*60-DAY_START_MINUTES)/CLOCK_STEP_MINUTES*CLOCK_STEP_SECONDS;
 export const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 export const weekday=day=>((day-1)%7)+1;
 export const isBusiness=day=>[2,4,6].includes(weekday(day));
@@ -6,7 +11,7 @@ export function hydrate(value){
  const base=freshState(); if(!value||value.version!==2)return base;
  const s={...base,...value,inventory:{...base.inventory}};
  s.day=Number.isSafeInteger(s.day)&&s.day>0?s.day:1;
- s.elapsed=Number.isFinite(s.elapsed)?Math.min(180,Math.max(0,s.elapsed)):0;
+ s.elapsed=Number.isFinite(s.elapsed)?Math.min(DAY_DURATION_SECONDS,Math.max(0,s.elapsed)):0;
  s.money=Number.isFinite(s.money)?Math.max(0,Math.floor(s.money)):1000;
  for(const key of Object.keys(base.inventory)){
   const count=value.inventory?.[key];
@@ -30,3 +35,4 @@ export function canEnter(s,target){
  if(target==='tutorial')return s.day===1&&!s.firstDay.meal;
  return ['farm','market'].includes(target)&&!isBusiness(s.day);
 }
+

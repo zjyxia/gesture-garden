@@ -19,7 +19,8 @@ class Element {
 }
 function element(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id);}
 const storage=new Map();
-const document={getElementById:element,querySelector:element,body:new Element(),activeElement:new Element(),addEventListener(){},removeEventListener(){}};
+const documentEvents={};
+const document={getElementById:element,querySelector:element,body:new Element(),activeElement:new Element(),addEventListener(name,handler){documentEvents[name]=handler;},removeEventListener(){}};
 const slots=new Map();let apiFailure=false;
 const fetch=async(path,options={})=>{
  if(apiFailure)return {ok:false};
@@ -215,3 +216,29 @@ for(let i=0;i<100;i++)run('updateHud()');
 assert.equal(element('skipDay').textContent,'stable moon control');
 assert.equal(element('returnHub').textContent,'stable map control');
 console.log('PASS: repeated HUD updates preserve rest and map control nodes.');
+
+
+// Real elapsed seconds, including uneven frames, advance exactly one half-hour per ten seconds.
+run('sceneCancel?.();state=freshState();state.day=8;state.tutorial="done";transitioning=false;activity=null;lastClockTick=0;lastClockSave=100000');
+element('endPanel').hidden=true;element('gameDialog').hidden=true;
+for(const [now,label] of [[9999,'10:00'],[10000,'10:30'],[19999,'10:30'],[20000,'11:00'],[170000,'18:30']]){
+ run(`tickDay(${now})`);assert.equal(run('clockLabel()'),label);
+}
+for(const pause of ['menu','story','title','hidden','kitchen']){
+ run('state.elapsed=0;lastClockTick=0;transitioning=false;activity=null');
+ element('gameDialog').hidden=pause!=='menu';element('endPanel').hidden=pause!=='title';
+ document.hidden=pause==='hidden';
+ run('transitioning='+String(pause==='story'));
+ if(pause==='kitchen'){run('activity="restaurant"');element('kitchenFrame').contentWindow.weeklyClockPaused=()=>true;}
+ run('tickDay(10000)');assert.equal(run('state.elapsed'),0,pause+' pauses the clock');
+ element('kitchenFrame').contentWindow.weeklyClockPaused=()=>false;
+}
+document.hidden=false;element('gameDialog').hidden=true;element('endPanel').hidden=true;
+run('state.elapsed=0;activity=null;transitioning=false;lastClockTick=-900000');
+documentEvents.visibilitychange();run('tickDay(10000)');
+assert.equal(run('state.elapsed'),10,'Returning from a hidden tab discards hidden time');
+assert.equal(run('clockLabel()'),'10:30');
+run('state.day=8;scheduleDay=null;updateSchedule()');assert.equal(element('multiRest').textContent,'Monday');
+run('state.day=9;updateSchedule()');assert.equal(element('multiRest').textContent,'Tuesday');
+assert.equal(typeof element('endGame').onclick,'function');
+console.log('PASS: 10-second half-hours, pause conditions, background resume and weekday action updates.');
